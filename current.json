@@ -4,11 +4,11 @@
     "position": 1
   },
   {
-    "name": "Ajax",
+    "name": "FC Twente",
     "position": 2
   },
   {
-    "name": "FC Twente",
+    "name": "Ajax",
     "position": 3
   },
   {
@@ -16,11 +16,11 @@
     "position": 4
   },
   {
-    "name": "Feyenoord",
+    "name": "Heerenveen",
     "position": 5
   },
   {
-    "name": "Heerenveen",
+    "name": "Feyenoord",
     "position": 6
   },
   {
@@ -36,27 +36,27 @@
     "position": 9
   },
   {
-    "name": "FC Groningen",
+    "name": "Excelsior",
     "position": 10
   },
   {
-    "name": "PEC Zwolle",
+    "name": "FC Groningen",
     "position": 11
   },
   {
-    "name": "NEC",
+    "name": "PEC Zwolle",
     "position": 12
   },
   {
-    "name": "Excelsior",
+    "name": "FC Utrecht",
     "position": 13
   },
   {
-    "name": "Sparta R'dam",
+    "name": "NEC",
     "position": 14
   },
   {
-    "name": "FC Utrecht",
+    "name": "Sparta R'dam",
     "position": 15
   },
   {
