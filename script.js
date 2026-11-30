@@ -19,6 +19,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 });
 
+// Tv-gelden in miljoenen euro per positie op de tv-ranglijst (index 0 = positie 1).
+// Bedragen 2026/27 (afgerond), gebruikt voor zowel de startpositie als de simulatie.
+const BEDRAG_PER_POSITIE = [
+    14.73, 13.22, 11.70, 10.19, 9.38, 8.15, 6.93, 5.71, 4.78,
+    4.37, 4.09, 3.80, 3.56, 3.47, 3.44, 3.42, 3.40, 3.37
+];
+
+function bedragVoorPositie(positie) {
+    const v = BEDRAG_PER_POSITIE[positie - 1];
+    return v === undefined ? null : v;
+}
+
+function formatBedrag(x) {
+    return x === null ? "–" : "€" + x.toFixed(2).replace(".", ",") + " mln";
+}
+
+function formatBedragVerschil(start, current) {
+    if (start === null || current === null) return "";
+    const d = +(current - start).toFixed(2);
+    const tekst = Math.abs(d).toFixed(2).replace(".", ",");
+    if (d > 0) return `<br><small class="pos-up">+€${tekst} mln</small>`;
+    if (d < 0) return `<br><small class="pos-down">-€${tekst} mln</small>`;
+    return "";
+}
+
 // Extra robuuste normalisatie: haalt 'FC' weg en trimt alle spaties
 function normalizeClubName(name) {
     if (!name) return "";
@@ -151,8 +176,10 @@ function calculateAndRender(history, currentSeasonStandings) {
             club: club,
             startPos: startData.position,
             startScore: startData.score,
+            startBedrag: bedragVoorPositie(startData.position),
             currentPos: currentData.position,
             currentScore: currentData.score,
+            currentBedrag: bedragVoorPositie(currentData.position),
             diff: diff
         };
     });
@@ -176,7 +203,9 @@ function calculateAndRender(history, currentSeasonStandings) {
         tr.innerHTML = `
             <td><strong>${row.club}</strong></td>
             <td>${row.startPos} <small style="color: #777;">(${row.startScore} pnt)</small></td>
+            <td>${formatBedrag(row.startBedrag)}</td>
             <td>${row.currentPos} <small style="color: #777;">(${row.currentScore} pnt)</small></td>
+            <td>${formatBedrag(row.currentBedrag)}${formatBedragVerschil(row.startBedrag, row.currentBedrag)}</td>
             <td>${diffHtml}</td>
         `;
         tbody.appendChild(tr);
