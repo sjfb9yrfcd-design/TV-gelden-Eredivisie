@@ -12,7 +12,7 @@ body {
 /* De container waarin alles staat */
 .container {
     width: 100%;
-    max-width: 800px;
+    max-width: 960px;
     background: #ffffff;
     padding: 20px;
     border-radius: 8px;
@@ -53,8 +53,14 @@ table {
 }
 
 th, td {
-    padding: 12px 15px;
+    padding: 12px 10px;
     border-bottom: 1px solid #e1e4e8;
+}
+
+/* Bedrag-verschil onder het bedrag: geen inspringing */
+td small.pos-up,
+td small.pos-down {
+    margin-left: 0;
 }
 
 th {
@@ -102,10 +108,10 @@ footer p {
     line-height: 1.4;
 }
 
-/* Media query voor kleinere schermen (smartphones) */
-@media (max-width: 600px) {
+/* Smalle schermen (telefoon): elke club wordt een kaart */
+@media (max-width: 720px) {
     body {
-        padding: 10px; /* Minder padding rondom op kleine schermen */
+        padding: 10px;
     }
 
     .container {
@@ -116,8 +122,58 @@ footer p {
         font-size: 1.4rem;
     }
 
-    th, td {
-        padding: 10px 8px; /* Iets compactere cellen op mobiel */
-        font-size: 0.9rem;
+    table,
+    tbody,
+    tr,
+    td {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        white-space: normal;
+    }
+
+    thead {
+        display: none;
+    }
+
+    tr {
+        margin: 0 0 12px;
+        padding: 6px 0;
+        border: 1px solid #e1e4e8;
+        border-radius: 8px;
+    }
+
+    td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 6px 12px;
+        border-bottom: none;
+        font-size: 0.95rem;
+    }
+
+    td span {
+        text-align: right;
+    }
+
+    td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #555;
+        text-align: left;
+    }
+
+    /* Clubnaam als titel van de kaart */
+    td:first-child {
+        display: block;
+        font-size: 1.05rem;
+        padding-bottom: 8px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid #eee;
+    }
+
+    td:first-child::before {
+        content: none;
     }
 }
