@@ -52,6 +52,9 @@ function normalizeClubName(name) {
     // Zet alles naar kleine letters om vergelijkingen makkelijker te maken
     let lower = clean.toLowerCase();
 
+    // history.json gebruikt 'ADO', current.json 'ADO Den Haag'
+    if (/\bado\b/.test(lower)) return 'ADO Den Haag';
+
     if (lower.includes('twente')) return 'Twente';
     if (lower.includes('ajax')) return 'Ajax';
     if (lower.includes('psv')) return 'PSV';
