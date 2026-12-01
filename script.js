@@ -202,11 +202,11 @@ function calculateAndRender(history, currentSeasonStandings) {
         let tr = document.createElement("tr");
         tr.innerHTML = `
             <td><strong>${row.club}</strong></td>
-            <td>${row.startPos} <small style="color: #777;">(${row.startScore} pnt)</small></td>
-            <td>${formatBedrag(row.startBedrag)}</td>
-            <td>${row.currentPos} <small style="color: #777;">(${row.currentScore} pnt)</small></td>
-            <td>${formatBedrag(row.currentBedrag)}${formatBedragVerschil(row.startBedrag, row.currentBedrag)}</td>
-            <td>${diffHtml}</td>
+            <td data-label="Startpositie"><span>${row.startPos} <small style="color: #777;">(${row.startScore} pnt)</small></span></td>
+            <td data-label="Bedrag start"><span>${formatBedrag(row.startBedrag)}</span></td>
+            <td data-label="Simulatie"><span>${row.currentPos} <small style="color: #777;">(${row.currentScore} pnt)</small></span></td>
+            <td data-label="Bedrag simulatie"><span>${formatBedrag(row.currentBedrag)}${formatBedragVerschil(row.startBedrag, row.currentBedrag)}</span></td>
+            <td data-label="Verschil"><span>${diffHtml}</span></td>
         `;
         tbody.appendChild(tr);
     });
