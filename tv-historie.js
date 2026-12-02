@@ -42,3 +42,23 @@ const TV_HISTORIE = [
         ]
     }
 ];
+
+// Naam in de live-tabel (zoals script.js die normaliseert) -> naam in TV_HISTORIE hierboven
+const KLUB_ALIAS = {
+    "Twente": "FC Twente",
+    "Utrecht": "FC Utrecht",
+    "Heerenveen": "sc Heerenveen",
+    "Sparta": "Sparta Rotterdam",
+    "Fortuna": "Fortuna Sittard",
+    "Go Ahead": "Go Ahead Eagles",
+    "Groningen": "FC Groningen",
+    "Cambuur Leeuwarden": "SC Cambuur",
+    "Heracles": "Heracles Almelo",
+    "Volendam": "FC Volendam",
+    "NAC": "NAC Breda",
+    "RKC": "RKC Waalwijk",
+    "Almere City": "Almere City FC"
+};
+
+// Het lopende seizoen (bedragen = startpositie) en het seizoen daarna (= simulatie)
+const TV_HUIDIG = { seizoen: "2026/27", pot: 117.5, volgend: "2027/28" };
