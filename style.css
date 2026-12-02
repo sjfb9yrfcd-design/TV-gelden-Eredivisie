@@ -173,6 +173,56 @@ footer p {
     border-top: 2px solid #e1e4e8;
 }
 
+/* Clubnamen als link naar de clubpagina */
+.club-link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dotted #999;
+}
+
+.club-link:hover,
+.club-link:focus-visible {
+    color: #0b5ed7;
+    border-bottom-color: #0b5ed7;
+}
+
+/* Clubpagina */
+#tab-club {
+    margin-bottom: 20px;
+}
+
+.terug {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #0b5ed7;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.terug:hover {
+    text-decoration: underline;
+}
+
+.club-titel {
+    margin: 0 0 4px;
+    font-size: 1.5rem;
+}
+
+.club-samenvatting {
+    margin: 0 0 12px;
+    color: #555;
+}
+
+.club-grafiek {
+    margin: 8px 0 20px;
+}
+
+.club-grafiek svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
 /* Smalle schermen (telefoon): elke club wordt een kaart */
 @media (max-width: 720px) {
     body {
