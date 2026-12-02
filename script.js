@@ -1,4 +1,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
+    initTabs();
+    renderOntwikkeling();
+
     try {
         const [historyResponse, currentResponse] = await Promise.all([
             fetch('history.json'),
@@ -213,4 +216,87 @@ function calculateAndRender(history, currentSeasonStandings) {
         `;
         tbody.appendChild(tr);
     });
+}
+
+// ---------- Tabbladen ----------
+function initTabs() {
+    const tabs = Array.from(document.querySelectorAll('.tab'));
+    if (tabs.length === 0) return;
+
+    function selecteer(naam) {
+        tabs.forEach(tab => {
+            const actief = tab.dataset.tab === naam;
+            tab.classList.toggle('active', actief);
+            tab.setAttribute('aria-selected', actief ? 'true' : 'false');
+            document.getElementById('tab-' + tab.dataset.tab).hidden = !actief;
+        });
+        if (window.history && history.replaceState) {
+            history.replaceState(null, '', naam === 'live' ? location.pathname + location.search : '#' + naam);
+        }
+    }
+
+    tabs.forEach(tab => tab.addEventListener('click', () => selecteer(tab.dataset.tab)));
+
+    const gewenst = location.hash.slice(1);
+    if (gewenst && tabs.some(tab => tab.dataset.tab === gewenst)) selecteer(gewenst);
+}
+
+// ---------- Tabblad "Ontwikkeling afgelopen jaren" (statisch, data uit tv-historie.js) ----------
+function formatMln(x, decimalen) {
+    return "€" + x.toFixed(decimalen).replace(".", ",") + " mln";
+}
+
+function renderOntwikkeling() {
+    const table = document.getElementById('ontwikkeling-table');
+    if (!table || typeof TV_HISTORIE === 'undefined') return;
+
+    // Per club: rang en bedrag per seizoen
+    const clubs = {};
+    TV_HISTORIE.forEach((seizoen, sIdx) => {
+        seizoen.clubs.forEach(([naam, bedrag], i) => {
+            if (!clubs[naam]) clubs[naam] = { naam: naam, perSeizoen: {}, eerste: sIdx };
+            clubs[naam].perSeizoen[sIdx] = { rang: i + 1, bedrag: bedrag };
+            clubs[naam].eerste = Math.min(clubs[naam].eerste, sIdx);
+        });
+    });
+
+    // Sorteren: eerst clubs uit het nieuwste seizoen (op bedrag), daarna op meest recente deelname
+    const rijen = Object.values(clubs).sort((a, b) =>
+        a.eerste - b.eerste ||
+        b.perSeizoen[b.eerste].bedrag - a.perSeizoen[a.eerste].bedrag
+    );
+
+    let html = '<thead><tr><th>Club</th>';
+    TV_HISTORIE.forEach(s => {
+        html += `<th>${s.seizoen}${s.raming ? '*' : ''}</th>`;
+    });
+    html += '</tr></thead><tbody>';
+
+    rijen.forEach(club => {
+        html += `<tr><td><strong>${club.naam}</strong></td>`;
+        TV_HISTORIE.forEach((s, sIdx) => {
+            const d = club.perSeizoen[sIdx];
+            if (d) {
+                html += `<td data-label="${s.seizoen}"><span><strong>${formatMln(d.bedrag, s.decimalen)}</strong> <small>(${d.rang}e)</small></span></td>`;
+            } else {
+                html += `<td class="afwezig" data-label="${s.seizoen}"><span>–</span></td>`;
+            }
+        });
+        html += '</tr>';
+    });
+
+    html += '<tr class="totaal"><td>Totaal verdeeld</td>';
+    TV_HISTORIE.forEach(s => {
+        html += `<td data-label="${s.seizoen}"><span>${formatMln(s.pot, 1)}</span></td>`;
+    });
+    html += '</tr></tbody>';
+    table.innerHTML = html;
+
+    const noten = document.getElementById('ontwikkeling-noten');
+    if (noten) {
+        noten.innerHTML = TV_HISTORIE.map(s =>
+            `<li><strong>${s.seizoen}${s.raming ? '*' : ''}:</strong> ${s.bron}</li>`
+        ).join('') +
+        '<li>* Raming van vóór het seizoen. Bedragen zijn niet gecontroleerd tegen de officiële uitbetaling.</li>';
+    }
 }
