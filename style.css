@@ -108,6 +108,71 @@ footer p {
     line-height: 1.4;
 }
 
+/* Tabbladen */
+.tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid #e1e4e8;
+}
+
+.tab {
+    appearance: none;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    padding: 10px 14px;
+    font: inherit;
+    font-weight: bold;
+    color: #666;
+    cursor: pointer;
+}
+
+.tab:hover {
+    color: #1a1a1a;
+}
+
+.tab.active {
+    color: #1a1a1a;
+    border-bottom-color: #0b5ed7;
+}
+
+.tab:focus-visible {
+    outline: 2px solid #0b5ed7;
+    outline-offset: 2px;
+}
+
+.tab-panel[hidden] {
+    display: none;
+}
+
+#tab-ontwikkeling {
+    overflow-x: auto;
+    margin-bottom: 20px;
+}
+
+.tab-intro,
+.notes {
+    font-size: 0.85rem;
+    color: #666;
+    line-height: 1.5;
+}
+
+.notes {
+    padding-left: 18px;
+}
+
+#ontwikkeling-table td.afwezig {
+    color: #aaa;
+}
+
+#ontwikkeling-table tr.totaal td {
+    font-weight: bold;
+    background: #f8f9fa;
+    border-top: 2px solid #e1e4e8;
+}
+
 /* Smalle schermen (telefoon): elke club wordt een kaart */
 @media (max-width: 720px) {
     body {
@@ -120,6 +185,13 @@ footer p {
 
     header h1 {
         font-size: 1.4rem;
+    }
+
+    .tab {
+        flex: 1;
+        padding: 10px 6px;
+        font-size: 0.9rem;
+        text-align: center;
     }
 
     table,
