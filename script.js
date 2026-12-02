@@ -1,3 +1,8 @@
+// Gegevens van de live-tabel, per club (sleutel = naam zoals in tv-historie.js)
+const LIVE_CLUBS = {};
+let liveGeladen = false;
+let laatsteTab = 'live';
+
 document.addEventListener("DOMContentLoaded", async () => {
     initTabs();
     renderOntwikkeling();
@@ -192,6 +197,11 @@ function calculateAndRender(history, currentSeasonStandings) {
 
     tableData.sort((a, b) => a.currentPos - b.currentPos);
 
+    tableData.forEach(row => {
+        LIVE_CLUBS[canoniekeNaam(row.club)] = row;
+    });
+    liveGeladen = true;
+
     const tbody = document.querySelector("#tv-ranking-table tbody");
     tbody.innerHTML = "";
 
@@ -207,7 +217,7 @@ function calculateAndRender(history, currentSeasonStandings) {
 
         let tr = document.createElement("tr");
         tr.innerHTML = `
-            <td><strong>${row.club}</strong></td>
+            <td><strong>${clubLink(canoniekeNaam(row.club), row.club)}</strong></td>
             <td data-label="Startpositie"><span>${row.startPos} <small style="color: #777;">(${row.startScore} pnt)</small></span></td>
             <td data-label="Bedrag start"><span>${formatBedrag(row.startBedrag)}</span></td>
             <td data-label="Simulatie"><span>${row.currentPos} <small style="color: #777;">(${row.currentScore} pnt)</small></span></td>
@@ -216,29 +226,234 @@ function calculateAndRender(history, currentSeasonStandings) {
         `;
         tbody.appendChild(tr);
     });
+
+    router();
 }
 
-// ---------- Tabbladen ----------
-function initTabs() {
-    const tabs = Array.from(document.querySelectorAll('.tab'));
-    if (tabs.length === 0) return;
+// ---------- Hulpfuncties voor clubnamen en links ----------
+function canoniekeNaam(naam) {
+    return (typeof KLUB_ALIAS !== 'undefined' && KLUB_ALIAS[naam]) || naam;
+}
 
-    function selecteer(naam) {
-        tabs.forEach(tab => {
-            const actief = tab.dataset.tab === naam;
-            tab.classList.toggle('active', actief);
-            tab.setAttribute('aria-selected', actief ? 'true' : 'false');
-            document.getElementById('tab-' + tab.dataset.tab).hidden = !actief;
+function slugify(naam) {
+    return naam.toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+}
+
+function clubLink(naam, tekst) {
+    return `<a class="club-link" href="#club-${slugify(naam)}">${tekst || naam}</a>`;
+}
+
+function alleClubNamen() {
+    const namen = new Set(Object.keys(LIVE_CLUBS));
+    if (typeof TV_HISTORIE !== 'undefined') {
+        TV_HISTORIE.forEach(s => s.clubs.forEach(c => namen.add(c[0])));
+    }
+    return Array.from(namen);
+}
+
+// ---------- Tabbladen en clubpagina (via de #-aanduiding in de adresbalk) ----------
+function initTabs() {
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => { location.hash = tab.dataset.tab; });
+    });
+    window.addEventListener('hashchange', () => {
+        router();
+        if (location.hash.indexOf('#club-') === 0) window.scrollTo(0, 0);
+    });
+    router();
+}
+
+function router() {
+    const hash = decodeURIComponent(location.hash.slice(1));
+    let doel = 'live';
+    let slug = null;
+    if (hash === 'ontwikkeling') {
+        doel = 'ontwikkeling';
+    } else if (hash.indexOf('club-') === 0) {
+        doel = 'club';
+        slug = hash.slice(5);
+    }
+    if (doel !== 'club') laatsteTab = doel;
+
+    document.querySelectorAll('.tab').forEach(tab => {
+        const actief = tab.dataset.tab === doel;
+        tab.classList.toggle('active', actief);
+        tab.setAttribute('aria-selected', actief ? 'true' : 'false');
+    });
+    ['live', 'ontwikkeling', 'club'].forEach(naam => {
+        const paneel = document.getElementById('tab-' + naam);
+        if (paneel) paneel.hidden = naam !== doel;
+    });
+
+    if (doel === 'club') renderClub(slug);
+}
+
+// ---------- Clubpagina: ontwikkeling van het tv-geld van één club ----------
+function formatPct(x) {
+    return x.toFixed(1).replace('.', ',') + '%';
+}
+
+function clubReeks(naam) {
+    // Chronologisch: oudste seizoen eerst
+    const reeks = [];
+    for (let i = TV_HISTORIE.length - 1; i >= 0; i--) {
+        const s = TV_HISTORIE[i];
+        const idx = s.clubs.findIndex(c => c[0] === naam);
+        reeks.push({
+            seizoen: s.seizoen, type: 'historie', raming: !!s.raming, decimalen: s.decimalen, pot: s.pot,
+            rang: idx >= 0 ? idx + 1 : null,
+            bedrag: idx >= 0 ? s.clubs[idx][1] : null
         });
-        if (window.history && history.replaceState) {
-            history.replaceState(null, '', naam === 'live' ? location.pathname + location.search : '#' + naam);
-        }
+    }
+    const live = LIVE_CLUBS[naam];
+    reeks.push({
+        seizoen: TV_HUIDIG.seizoen, type: 'huidig', decimalen: 2, pot: TV_HUIDIG.pot,
+        rang: live && live.startBedrag !== null ? live.startPos : null,
+        bedrag: live ? live.startBedrag : null
+    });
+    if (live) {
+        reeks.push({
+            seizoen: TV_HUIDIG.volgend, type: 'simulatie', decimalen: 2, pot: null,
+            rang: live.currentBedrag !== null ? live.currentPos : null,
+            bedrag: live.currentBedrag
+        });
+    }
+    return reeks;
+}
+
+function niceStap(max) {
+    const kandidaten = [0.5, 1, 2, 5, 10];
+    for (const k of kandidaten) {
+        if (max / k <= 5) return k;
+    }
+    return 10;
+}
+
+function tekenGrafiek(reeks, naam) {
+    const metBedrag = reeks.filter(p => p.bedrag !== null);
+    if (metBedrag.length === 0) return '';
+
+    const W = 640, H = 300, L = 48, R = 32, T = 30, B = 52;
+    const max = Math.max(...metBedrag.map(p => p.bedrag));
+    const stap = niceStap(max);
+    const ymax = Math.ceil((max * 1.15) / stap) * stap;
+    const n = reeks.length;
+    const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1));
+    const y = v => T + (H - T - B) * (1 - v / ymax);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${beschrijving(reeks, naam)}" xmlns="http://www.w3.org/2000/svg">`;
+
+    // Horizontale hulplijnen en bedragen op de y-as
+    for (let v = 0; v <= ymax + 1e-9; v += stap) {
+        const yy = y(v).toFixed(1);
+        svg += `<line x1="${L}" y1="${yy}" x2="${W - R}" y2="${yy}" stroke="#e1e4e8" stroke-width="1"/>`;
+        svg += `<text x="${L - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="#666">€${String(+v.toFixed(1)).replace('.', ',')}</text>`;
+    }
+    svg += `<text x="${L}" y="14" font-size="12" fill="#666">miljoen euro</text>`;
+
+    // Lijnstukken tussen opeenvolgende seizoenen met een bedrag
+    for (let i = 1; i < n; i++) {
+        const a = reeks[i - 1], b = reeks[i];
+        if (a.bedrag === null || b.bedrag === null) continue;
+        const gestippeld = b.type === 'simulatie';
+        svg += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(a.bedrag).toFixed(1)}" x2="${x(i).toFixed(1)}" y2="${y(b.bedrag).toFixed(1)}" stroke="#0b5ed7" stroke-width="2.5"${gestippeld ? ' stroke-dasharray="6 5"' : ''}/>`;
     }
 
-    tabs.forEach(tab => tab.addEventListener('click', () => selecteer(tab.dataset.tab)));
+    // Punten, bedragen en seizoenlabels
+    reeks.forEach((p, i) => {
+        const xx = x(i).toFixed(1);
+        let label = p.seizoen + (p.raming ? '*' : '');
+        svg += `<text x="${xx}" y="${H - B + 20}" text-anchor="middle" font-size="12" fill="#333">${label}</text>`;
+        if (p.type === 'simulatie') {
+            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" fill="#888">simulatie</text>`;
+        } else if (p.type === 'huidig') {
+            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" fill="#888">start</text>`;
+        }
+        if (p.bedrag === null) return;
+        const yy = y(p.bedrag).toFixed(1);
+        const hol = p.type === 'simulatie';
+        svg += `<circle cx="${xx}" cy="${yy}" r="5" fill="${hol ? '#fff' : '#0b5ed7'}" stroke="#0b5ed7" stroke-width="2"/>`;
+        svg += `<text x="${xx}" y="${(+yy - 11).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="bold" fill="#1a1a1a">${p.bedrag.toFixed(p.decimalen).replace('.', ',')}</text>`;
+    });
 
-    const gewenst = location.hash.slice(1);
-    if (gewenst && tabs.some(tab => tab.dataset.tab === gewenst)) selecteer(gewenst);
+    svg += '</svg>';
+    return svg;
+}
+
+function beschrijving(reeks, naam) {
+    const delen = reeks.filter(p => p.bedrag !== null)
+        .map(p => `${p.seizoen}${p.type === 'simulatie' ? ' (simulatie)' : ''}: ${formatMln(p.bedrag, p.decimalen)}`);
+    return `Tv-geld van ${naam} per seizoen. ${delen.join(', ')}`;
+}
+
+function renderClub(slug) {
+    const inhoud = document.getElementById('club-inhoud');
+    const terug = document.getElementById('club-terug');
+    if (!inhoud) return;
+    if (terug) terug.setAttribute('href', '#' + laatsteTab);
+
+    const naam = alleClubNamen().find(n => slugify(n) === slug);
+    if (!naam) {
+        inhoud.innerHTML = liveGeladen
+            ? '<p>Deze club is niet gevonden.</p>'
+            : '<p>Gegevens laden…</p>';
+        return;
+    }
+
+    const reeks = clubReeks(naam);
+    const zichtbaar = reeks.filter(p => p.type !== 'huidig' || p.bedrag !== null || liveGeladen);
+
+    // Samenvatting
+    const echt = reeks.filter(p => p.bedrag !== null && p.type !== 'simulatie');
+    let samenvatting = '';
+    if (echt.length >= 2) {
+        const eerste = echt[0], laatste = echt[echt.length - 1];
+        const d = laatste.bedrag - eerste.bedrag;
+        const pct = d / eerste.bedrag * 100;
+        const teken = d >= 0 ? '+' : '-';
+        samenvatting = `Van ${eerste.seizoen} naar ${laatste.seizoen}: ${teken}€${Math.abs(d).toFixed(2).replace('.', ',')} mln (${teken}${Math.abs(pct).toFixed(0)}%).`;
+    } else if (echt.length === 1) {
+        samenvatting = `Alleen voor ${echt[0].seizoen} is een bedrag bekend.`;
+    } else {
+        samenvatting = 'Voor deze club zijn geen bedragen bekend in de afgelopen seizoenen.';
+    }
+
+    // Tabel, nieuwste seizoen bovenaan
+    let rijen = '';
+    for (let i = zichtbaar.length - 1; i >= 0; i--) {
+        const p = zichtbaar[i];
+        const vorige = i > 0 ? zichtbaar[i - 1] : null;
+        const titel = p.seizoen + (p.raming ? '*' : '') + (p.type === 'simulatie' ? ' (simulatie)' : p.type === 'huidig' ? ' (start)' : '');
+        if (p.bedrag === null) {
+            rijen += `<tr><td>${titel}</td><td data-label="Plek"><span>–</span></td><td data-label="Bedrag"><span>–</span></td><td data-label="Verschil"><span>–</span></td><td data-label="Aandeel pot"><span>–</span></td></tr>`;
+            continue;
+        }
+        let verschil = '–';
+        if (vorige && vorige.bedrag !== null) {
+            const d = +(p.bedrag - vorige.bedrag).toFixed(2);
+            const pct = d / vorige.bedrag * 100;
+            const tekst = `${d > 0 ? '+' : d < 0 ? '-' : ''}€${Math.abs(d).toFixed(2).replace('.', ',')} mln (${d > 0 ? '+' : d < 0 ? '-' : ''}${Math.abs(pct).toFixed(1).replace('.', ',')}%)`;
+            verschil = d > 0 ? `<span class="pos-up">${tekst}</span>` : d < 0 ? `<span class="pos-down">${tekst}</span>` : '<span class="pos-same">-</span>';
+        }
+        const aandeel = p.pot ? formatPct(p.bedrag / p.pot * 100) : '–';
+        rijen += `<tr><td><strong>${titel}</strong></td><td data-label="Plek"><span>${p.rang}e</span></td><td data-label="Bedrag"><span>${formatMln(p.bedrag, p.decimalen)}</span></td><td data-label="Verschil"><span>${verschil}</span></td><td data-label="Aandeel pot"><span>${aandeel}</span></td></tr>`;
+    }
+
+    inhoud.innerHTML = `
+        <h2 class="club-titel">${naam}</h2>
+        <p class="club-samenvatting">${samenvatting}</p>
+        <div class="club-grafiek">${tekenGrafiek(reeks, naam)}</div>
+        <table id="club-tabel">
+            <thead><tr><th>Seizoen</th><th>Plek tv-ranglijst</th><th>Bedrag</th><th>Verschil</th><th>Aandeel pot</th></tr></thead>
+            <tbody>${rijen}</tbody>
+        </table>
+        <ul class="notes">
+            <li>${TV_HUIDIG.seizoen} (start) is het bedrag bij de startpositie. ${TV_HUIDIG.volgend} (simulatie) is een indicatie op basis van de huidige stand, met de bedragen per positie van ${TV_HUIDIG.seizoen}.</li>
+            <li>Bedragen van eerdere seizoenen komen uit publicaties; zie het tabblad "Ontwikkeling afgelopen jaren". * Raming van vóór het seizoen.</li>
+        </ul>`;
 }
 
 // ---------- Tabblad "Ontwikkeling afgelopen jaren" (statisch, data uit tv-historie.js) ----------
@@ -273,7 +488,7 @@ function renderOntwikkeling() {
     html += '</tr></thead><tbody>';
 
     rijen.forEach(club => {
-        html += `<tr><td><strong>${club.naam}</strong></td>`;
+        html += `<tr><td><strong>${clubLink(club.naam)}</strong></td>`;
         TV_HISTORIE.forEach((s, sIdx) => {
             const d = club.perSeizoen[sIdx];
             if (d) {
