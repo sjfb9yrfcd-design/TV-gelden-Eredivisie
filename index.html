@@ -13,7 +13,12 @@
             <p>Live overzicht op basis van de 10-jarencyclus</p>
         </header>
 
-        <main>
+        <nav class="tabs" role="tablist" aria-label="Weergave">
+            <button type="button" class="tab active" role="tab" id="tab-btn-live" aria-selected="true" aria-controls="tab-live" data-tab="live">Live ranglijst</button>
+            <button type="button" class="tab" role="tab" id="tab-btn-ontwikkeling" aria-selected="false" aria-controls="tab-ontwikkeling" data-tab="ontwikkeling">Ontwikkeling afgelopen jaren</button>
+        </nav>
+
+        <main id="tab-live" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-live">
             <table id="tv-ranking-table">
                 <thead>
                     <tr>
@@ -31,11 +36,20 @@
             </table>
         </main>
 
+        <section id="tab-ontwikkeling" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-ontwikkeling" hidden>
+            <p class="tab-intro">Tv-geld per club in de afgelopen vier seizoenen: het bedrag in miljoenen euro en tussen haakjes de plek op de tv-ranglijst. Gesorteerd op het bedrag van het meest recente seizoen.</p>
+            <table id="ontwikkeling-table">
+                <!-- Wordt dynamisch gevuld door script.js (data uit tv-historie.js) -->
+            </table>
+            <ul class="notes" id="ontwikkeling-noten"></ul>
+        </section>
+
         <footer>
             <p><small style="color: #888;">Automatisch berekend op basis van de 10-jarencyclus op <span id="last-updated">Laden...</span> | Aantal bezoekers: <span id="visitor-count">...</span></small></p>
         </footer>
     </div>
 
+    <script src="tv-historie.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
