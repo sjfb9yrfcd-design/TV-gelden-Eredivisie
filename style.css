@@ -299,3 +299,56 @@ footer p {
         content: none;
     }
 }
+
+/* Klikbare seizoensheaders in het tabblad Ontwikkeling */
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+th.sortable-th {
+    padding: 0;
+}
+
+.sort-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    width: 100%;
+    padding: 12px 10px;
+    font: inherit;
+    font-weight: bold;
+    color: #444;
+    text-align: left;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.sort-btn:hover {
+    background-color: #eef2f7;
+    color: #0b5ed7;
+}
+
+.sort-btn.active {
+    color: #0b5ed7;
+    background-color: #eef4ff;
+}
+
+.sort-indicator {
+    font-size: 0.75em;
+    opacity: 0.7;
+}
+
+.sort-btn.active .sort-indicator {
+    opacity: 1;
+}
+
+td.sorted-col {
+    background-color: #f6f9ff;
+}
+
+tr:hover td.sorted-col {
+    background-color: #edf3ff;
+}
