@@ -512,6 +512,6 @@ function renderOntwikkeling() {
         noten.innerHTML = TV_HISTORIE.map(s =>
             `<li><strong>${s.seizoen}${s.raming ? '*' : ''}:</strong> ${s.bron}</li>`
         ).join('') +
-        '<li>* Raming van vóór het seizoen. Bedragen zijn niet gecontroleerd tegen de officiële uitbetaling.</li>';
+        '<li>* Raming van vóór het seizoen. De bedragen komen uit berekeningen in publicaties en zijn niet bevestigd door de Eredivisie CV.</li>';
     }
 }
