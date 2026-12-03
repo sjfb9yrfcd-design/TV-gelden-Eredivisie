@@ -27,9 +27,9 @@ jobs:
         run: |
           python update_stand.py
 
-      - name: Commit en push gewijzigde current.json naar GitHub
+      - name: Commit en push gewijzigde current.json en kkd.json naar GitHub
         run: |
           git config --global user.name 'GitHub Actions Bot'
           git config --global user.email 'actions@github.com'
-          git add current.json
+          git add current.json kkd.json
           git diff --quiet && git diff --staged --quiet || (git commit -m "Automatische update actuele stand [skip ci]" && git push)
