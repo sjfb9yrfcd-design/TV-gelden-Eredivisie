@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Eredivisie TV-Gelden Ranglijst</title>
+    <title>Eredivisie TV-Ranking</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Eredivisie TV-Gelden Ranglijst</h1>
-            <p>Live overzicht op basis van de 10-jarencyclus</p>
+            <h1>Eredivisie TV-Ranking</h1>
+            <p>Live overzicht op basis van de 10-jarencyclus (punten &amp; rangschikking)</p>
         </header>
 
         <nav class="tabs" role="tablist" aria-label="Weergave">
@@ -23,11 +23,9 @@
                 <thead>
                     <tr>
                         <th>Club</th>
-                            <th>Startpositie</th>
-                            <th>Bedrag start</th>
-                            <th>Simulatie</th>
-                            <th>Bedrag simulatie</th>
-                            <th>Verschil</th>
+                        <th>Start seizoen</th>
+                        <th>Simulatie</th>
+                        <th>Verschil</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -37,11 +35,16 @@
         </main>
 
         <section id="tab-ontwikkeling" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-ontwikkeling" hidden>
-            <p class="tab-intro">Tv-geld per club in de afgelopen vier seizoenen: het bedrag in miljoenen euro en tussen haakjes de plek op de tv-ranglijst. Gesorteerd op het bedrag van het meest recente seizoen.</p>
-            <table id="ontwikkeling-table">
-                <!-- Wordt dynamisch gevuld door script.js (data uit tv-historie.js) -->
-            </table>
-            <ul class="notes" id="ontwikkeling-noten"></ul>
+            <p class="tab-intro">Punten en plek op de tv-ranking aan het begin van de afgelopen zes seizoenen (berekend op basis van de 10-jarencyclus). Klik op een seizoen in de kolomkop om daarop te sorteren.</p>
+            <div class="table-wrapper">
+                <table id="ontwikkeling-table">
+                    <!-- Wordt dynamisch gevuld door script.js -->
+                </table>
+            </div>
+            <ul class="notes" id="ontwikkeling-noten">
+                <li>Elke seizoensstand toont het totaal aantal gewogen punten (10-jarencyclus) aan het begin van dat seizoen, met tussen haakjes de plek op de tv-ranking (1e t/m 18e) ten opzichte van de clubs die dat seizoen in de Eredivisie speelden.</li>
+                <li>Clubs die in een bepaald seizoen niet in de Eredivisie uitkwamen, hebben in dat jaar geen tv-ranking (–).</li>
+            </ul>
         </section>
 
         <section id="tab-club" class="tab-panel" aria-live="polite" hidden>
@@ -54,7 +57,6 @@
         </footer>
     </div>
 
-    <script src="tv-historie.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
