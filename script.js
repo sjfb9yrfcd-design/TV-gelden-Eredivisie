@@ -1,6 +1,7 @@
 // Gegevens van de live-tabel en historie, per club
 const LIVE_CLUBS = {};
-let HISTORIE_DATA = []; // [{ seizoen, clubs: [{ naam, rang, score }] }] (nieuwste eerst)
+// HISTORIE_DATA: [{ seizoen, isHuidig, clubs: [{ naam, inEredivisie, rang, score }] }] (nieuwste eerst)
+let HISTORIE_DATA = [];
 let sorteerSeizoenIdx = 0; // Standaard gesorteerd op begin van het huidige seizoen (index 0)
 let liveGeladen = false;
 let laatsteTab = 'live';
@@ -107,27 +108,27 @@ async function fetchVisitorCount() {
     }
 }
 
+// Berekent de gewogen 10-jaarspunten voor ALLE clubs in het venster (ook gedegradeerde clubs)
+function calculateAllWindowScores(seasonsWindow) {
+    let scores = {};
+    seasonsWindow.forEach((seasonObj, index) => {
+        const weight = index + 1; // Oudste seizoen in het venster = 1, nieuwste = 10
+        seasonObj.standings.forEach(clubEntry => {
+            let normalizedName = normalizeClubName(clubEntry.name);
+            let rankPoints = Math.max(0, 19 - clubEntry.position);
+            scores[normalizedName] = (scores[normalizedName] || 0) + rankPoints * weight;
+        });
+    });
+    return scores;
+}
+
 // Berekent de TV-ranking voor een venster van 10 seizoenen en een lijst van 18 actieve Eredivisieclubs
 function calculateTVRanking(seasonsWindow, activeClubs) {
+    const allScores = calculateAllWindowScores(seasonsWindow);
     let scores = {};
 
     activeClubs.forEach(club => {
-        scores[club] = 0;
-    });
-
-    seasonsWindow.forEach((seasonObj, index) => {
-        const weight = index + 1; // Oudste seizoen in het venster = 1, nieuwste = 10
-        
-        seasonObj.standings.forEach(clubEntry => {
-            let normalizedName = normalizeClubName(clubEntry.name);
-            
-            if (scores.hasOwnProperty(normalizedName)) {
-                let rankPoints = 19 - clubEntry.position; 
-                if (rankPoints < 0) rankPoints = 0;
-
-                scores[normalizedName] += rankPoints * weight;
-            }
-        });
+        scores[club] = allScores[club] || 0;
     });
 
     let sortedRanking = Object.keys(scores).map(club => ({
@@ -158,9 +159,9 @@ function nextSeasonLabel(seasonStr) {
 }
 
 function buildHistorieOverzicht(history, currentSeasonStandings) {
-    // history bevat chronologisch alle afgeronde seizoenen (bijv. 2011-2012 t/m 2025-2026 = 15 seizoenen).
-    // Voor elk seizoen vanaf index 10 t/m history.length kunnen we de start-ranking berekenen
-    // met het 10-seizoensvenster [i - 10, i) en de deelnemers van dat betreffende seizoen!
+    // Voor elk seizoen vanaf index 10 t/m history.length berekenen we:
+    // 1. De officiële 1 t/m 18 tv-ranking van de Eredivisieclubs van dat seizoen
+    // 2. De overgebleven 10-jaarspunten van clubs die dat seizoen NIET in de Eredivisie speelden (> 0 pnt)
     const reeks = [];
 
     for (let i = 10; i <= history.length; i++) {
@@ -168,26 +169,52 @@ function buildHistorieOverzicht(history, currentSeasonStandings) {
         const lastCompleted = history[i - 1].season;
         const seizoenLabel = nextSeasonLabel(lastCompleted);
 
-        // Welke clubs speelden in dat seizoen in de Eredivisie?
         const deelnemersRaw = (i < history.length)
             ? history[i].standings
             : currentSeasonStandings;
 
         const activeClubs = deelnemersRaw.map(c => normalizeClubName(c.name));
-        const rankingMap = calculateTVRanking(window10, activeClubs);
+        const activeSet = new Set(activeClubs);
 
-        const clubsSorted = Object.keys(rankingMap)
-            .map(naam => ({
+        const allScores = calculateAllWindowScores(window10);
+        const ereRankingMap = calculateTVRanking(window10, activeClubs);
+
+        const clubsList = [];
+
+        // Eerst de 18 Eredivisieclubs (met officiële rang 1..18)
+        Object.keys(ereRankingMap).forEach(naam => {
+            clubsList.push({
                 naam,
-                rang: rankingMap[naam].position,
-                score: rankingMap[naam].score
-            }))
-            .sort((a, b) => a.rang - b.rang);
+                inEredivisie: true,
+                rang: ereRankingMap[naam].position,
+                score: ereRankingMap[naam].score
+            });
+        });
+
+        // Daarna de clubs buiten de Eredivisie die nog punten hebben in het 10-jaarsvenster
+        Object.keys(allScores).forEach(naam => {
+            if (!activeSet.has(naam) && allScores[naam] > 0) {
+                clubsList.push({
+                    naam,
+                    inEredivisie: false,
+                    rang: null,
+                    score: allScores[naam]
+                });
+            }
+        });
+
+        // Sorteer: eerst Eredivisieclubs (1..18), daarna niet-Eredivisieclubs op punten aflopend
+        clubsList.sort((a, b) => {
+            if (a.inEredivisie && b.inEredivisie) return a.rang - b.rang;
+            if (a.inEredivisie && !b.inEredivisie) return -1;
+            if (!a.inEredivisie && b.inEredivisie) return 1;
+            return b.score - a.score || a.naam.localeCompare(b.naam);
+        });
 
         reeks.push({
             seizoen: seizoenLabel,
             isHuidig: i === history.length,
-            clubs: clubsSorted
+            clubs: clubsList
         });
     }
 
@@ -198,11 +225,9 @@ function buildHistorieOverzicht(history, currentSeasonStandings) {
 function calculateAndRender(history, currentSeasonStandings) {
     let activeClubs = currentSeasonStandings.map(c => normalizeClubName(c.name));
 
-    // Gebruik altijd de laatste 10 afgeronde seizoenen voor de start van het huidige seizoen
     const latest10 = history.slice(-10);
     let startRanking = calculateTVRanking(latest10, activeClubs);
 
-    // Simulatie: oudste van de 10 valt weg, huidige live-stand komt erbij met gewicht 10
     let simulatedHistory = [
         ...latest10.slice(1), 
         { season: "current", standings: currentSeasonStandings }
@@ -226,14 +251,12 @@ function calculateAndRender(history, currentSeasonStandings) {
         };
     });
 
-    // Sorteer op de gesimuleerde positie (zoals voorheen)
     tableData.sort((a, b) => a.currentPos - b.currentPos);
 
     tableData.forEach(row => {
         LIVE_CLUBS[row.club] = row;
     });
 
-    // Bouw ook direct de volledige 6-jarige historie op vanuit history.json
     HISTORIE_DATA = buildHistorieOverzicht(history, currentSeasonStandings);
     sorteerSeizoenIdx = 0;
     liveGeladen = true;
@@ -292,7 +315,7 @@ function alleClubNamen() {
     return Array.from(namen);
 }
 
-// ---------- Tabbladen en clubpagina (via de #-aanduiding in de adresbalk) ----------
+// ---------- Tabbladen en clubpagina ----------
 function initTabs() {
     document.querySelectorAll('.tab').forEach(tab => {
         tab.addEventListener('click', () => { location.hash = tab.dataset.tab; });
@@ -329,9 +352,8 @@ function router() {
     if (doel === 'club') renderClub(slug);
 }
 
-// ---------- Clubpagina: ontwikkeling van de tv-ranking van één club ----------
+// ---------- Clubpagina ----------
 function clubReeks(naam) {
-    // Chronologisch: oudste seizoen eerst
     const reeks = [];
     for (let i = HISTORIE_DATA.length - 1; i >= 0; i--) {
         const s = HISTORIE_DATA[i];
@@ -339,8 +361,9 @@ function clubReeks(naam) {
         reeks.push({
             seizoen: s.seizoen,
             type: s.isHuidig ? 'huidig' : 'historie',
+            inEredivisie: entry ? entry.inEredivisie : false,
             rang: entry ? entry.rang : null,
-            score: entry ? entry.score : null
+            score: entry ? entry.score : 0
         });
     }
     const live = LIVE_CLUBS[naam];
@@ -350,6 +373,7 @@ function clubReeks(naam) {
         reeks.push({
             seizoen: simLabel,
             type: 'simulatie',
+            inEredivisie: true,
             rang: live.currentPos,
             score: live.currentScore
         });
@@ -358,7 +382,7 @@ function clubReeks(naam) {
 }
 
 function tekenGrafiek(reeks, naam) {
-    const metScore = reeks.filter(p => p.score !== null);
+    const metScore = reeks.filter(p => p.score !== null && p.score > 0);
     if (metScore.length === 0) return '';
 
     const W = 640, H = 300, L = 48, R = 32, T = 30, B = 52;
@@ -381,8 +405,9 @@ function tekenGrafiek(reeks, naam) {
     for (let i = 1; i < n; i++) {
         const a = reeks[i - 1], b = reeks[i];
         if (a.score === null || b.score === null) continue;
-        const gestippeld = b.type === 'simulatie';
-        svg += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(a.score).toFixed(1)}" x2="${x(i).toFixed(1)}" y2="${y(b.score).toFixed(1)}" stroke="#0b5ed7" stroke-width="2.5"${gestippeld ? ' stroke-dasharray="6 5"' : ''}/>`;
+        const gestippeld = b.type === 'simulatie' || !b.inEredivisie;
+        const kleur = (!a.inEredivisie || !b.inEredivisie) ? '#9aa0a6' : '#0b5ed7';
+        svg += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(a.score).toFixed(1)}" x2="${x(i).toFixed(1)}" y2="${y(b.score).toFixed(1)}" stroke="${kleur}" stroke-width="2.5"${gestippeld ? ' stroke-dasharray="6 5"' : ''}/>`;
     }
 
     reeks.forEach((p, i) => {
@@ -392,12 +417,16 @@ function tekenGrafiek(reeks, naam) {
             svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" fill="#888">simulatie</text>`;
         } else if (p.type === 'huidig') {
             svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" fill="#888">start</text>`;
+        } else if (!p.inEredivisie && p.score > 0) {
+            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" fill="#999">KKD</text>`;
         }
         if (p.score === null) return;
         const yy = y(p.score).toFixed(1);
-        const hol = p.type === 'simulatie';
-        svg += `<circle cx="${xx}" cy="${yy}" r="5" fill="${hol ? '#fff' : '#0b5ed7'}" stroke="#0b5ed7" stroke-width="2"/>`;
-        svg += `<text x="${xx}" y="${(+yy - 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1a1a1a">${p.score} (${p.rang}e)</text>`;
+        const kleur = p.inEredivisie ? '#0b5ed7' : '#9aa0a6';
+        const hol = p.type === 'simulatie' || !p.inEredivisie;
+        const label = p.inEredivisie ? `${p.score} (${p.rang}e)` : `${p.score} (KKD)`;
+        svg += `<circle cx="${xx}" cy="${yy}" r="5" fill="${hol ? '#fff' : kleur}" stroke="${kleur}" stroke-width="2"/>`;
+        svg += `<text x="${xx}" y="${(+yy - 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.inEredivisie ? '#1a1a1a' : '#777'}">${label}</text>`;
     });
 
     svg += '</svg>';
@@ -419,17 +448,15 @@ function renderClub(slug) {
     }
 
     const reeks = clubReeks(naam);
-    const echt = reeks.filter(p => p.score !== null && p.type !== 'simulatie');
+    const echt = reeks.filter(p => p.type !== 'simulatie');
     let samenvatting = '';
     if (echt.length >= 2) {
         const eerste = echt[0], laatste = echt[echt.length - 1];
         const dScore = laatste.score - eerste.score;
-        const dRang = eerste.rang - laatste.rang;
         const tekenScore = dScore >= 0 ? '+' : '';
-        const tekenRang = dRang > 0 ? `+${dRang} plekken` : dRang < 0 ? `${dRang} plekken` : 'gelijke plek';
-        samenvatting = `Van start ${eerste.seizoen} (${eerste.score} pnt, ${eerste.rang}e) naar start ${laatste.seizoen} (${laatste.score} pnt, ${laatste.rang}e): ${tekenScore}${dScore} punten (${tekenRang}).`;
-    } else if (echt.length === 1) {
-        samenvatting = `Alleen in ${echt[0].seizoen} actief in de Eredivisie: ${echt[0].score} punten (${echt[0].rang}e plek).`;
+        const statusLaatst = laatste.inEredivisie ? `${laatste.rang}e` : 'KKD';
+        const statusEerst = eerste.inEredivisie ? `${eerste.rang}e` : 'KKD';
+        samenvatting = `Van start ${eerste.seizoen} (${eerste.score} pnt, ${statusEerst}) naar start ${laatste.seizoen} (${laatste.score} pnt, ${statusLaatst}): ${tekenScore}${dScore} punten.`;
     }
 
     let rijen = '';
@@ -437,20 +464,22 @@ function renderClub(slug) {
         const p = reeks[i];
         const vorige = i > 0 ? reeks[i - 1] : null;
         const titel = p.seizoen + (p.type === 'simulatie' ? ' (simulatie)' : p.type === 'huidig' ? ' (start)' : '');
-        if (p.score === null) {
-            rijen += `<tr><td>${titel}</td><td data-label="Plek"><span>–</span></td><td data-label="Punten"><span>–</span></td><td data-label="Verschil"><span>–</span></td></tr>`;
-            continue;
-        }
+        const plekTekst = p.inEredivisie ? `${p.rang}e` : '<span class="kkd-badge">KKD</span>';
+
         let verschil = '–';
-        if (vorige && vorige.score !== null) {
+        if (vorige) {
             const dScore = p.score - vorige.score;
-            const dRang = vorige.rang - p.rang;
-            const rangTekst = dRang > 0 ? `▲ +${dRang}` : dRang < 0 ? `▼ ${dRang}` : '= 0';
             const scoreTekst = `${dScore > 0 ? '+' : ''}${dScore} pnt`;
             const cls = dScore > 0 ? 'pos-up' : dScore < 0 ? 'pos-down' : 'pos-same';
-            verschil = `<span class="${cls}">${rangTekst} (${scoreTekst})</span>`;
+            if (p.inEredivisie && vorige.inEredivisie) {
+                const dRang = vorige.rang - p.rang;
+                const rangTekst = dRang > 0 ? `▲ +${dRang}` : dRang < 0 ? `▼ ${dRang}` : '= 0';
+                verschil = `<span class="${cls}">${rangTekst} (${scoreTekst})</span>`;
+            } else {
+                verschil = `<span class="${cls}">${scoreTekst}</span>`;
+            }
         }
-        rijen += `<tr><td><strong>${titel}</strong></td><td data-label="Plek"><span>${p.rang}e</span></td><td data-label="Punten"><span>${p.score} pnt</span></td><td data-label="Verschil"><span>${verschil}</span></td></tr>`;
+        rijen += `<tr class="${p.inEredivisie ? '' : 'kkd-row'}"><td><strong>${titel}</strong></td><td data-label="Status / Plek"><span>${plekTekst}</span></td><td data-label="Punten"><span>${p.score} pnt</span></td><td data-label="Verschil"><span>${verschil}</span></td></tr>`;
     }
 
     inhoud.innerHTML = `
@@ -458,45 +487,50 @@ function renderClub(slug) {
         <p class="club-samenvatting">${samenvatting}</p>
         <div class="club-grafiek">${tekenGrafiek(reeks, naam)}</div>
         <table id="club-tabel">
-            <thead><tr><th>Seizoen</th><th>Plek tv-ranking</th><th>Punten</th><th>Verschil t.o.v. vorig seizoen</th></tr></thead>
+            <thead><tr><th>Seizoen</th><th>Status / Plek</th><th>Punten</th><th>Verschil t.o.v. vorig seizoen</th></tr></thead>
             <tbody>${rijen}</tbody>
         </table>`;
 }
 
-// ---------- Tabblad "Ontwikkeling afgelopen jaren" (klikbare seizoensheaders) ----------
+// ---------- Tabblad "Ontwikkeling afgelopen jaren" ----------
 function renderOntwikkeling() {
     const table = document.getElementById('ontwikkeling-table');
     if (!table || HISTORIE_DATA.length === 0) return;
 
-    // Verzamel alle unieke clubs over de historische seizoenen
     const clubs = {};
     HISTORIE_DATA.forEach((seizoenObj, sIdx) => {
         seizoenObj.clubs.forEach(entry => {
             if (!clubs[entry.naam]) {
-                clubs[entry.naam] = { naam: entry.naam, perSeizoen: {}, eersteIdx: sIdx };
+                clubs[entry.naam] = { naam: entry.naam, perSeizoen: {}, hoogsteScore: 0 };
             }
-            clubs[entry.naam].perSeizoen[sIdx] = { rang: entry.rang, score: entry.score };
-            clubs[entry.naam].eersteIdx = Math.min(clubs[entry.naam].eersteIdx, sIdx);
+            clubs[entry.naam].perSeizoen[sIdx] = {
+                inEredivisie: entry.inEredivisie,
+                rang: entry.rang,
+                score: entry.score
+            };
+            clubs[entry.naam].hoogsteScore = Math.max(clubs[entry.naam].hoogsteScore, entry.score);
         });
     });
 
-    // Sorteer op het geselecteerde seizoen (standaard index 0 = start huidige seizoen).
-    // Clubs die in dat seizoen niet meededen komen daaronder, gesorteerd op hun meest recente deelname en hoogste score.
+    // Sorteer op het geselecteerde seizoen:
+    // 1. Clubs die in dat seizoen in de Eredivisie speelden (op officiële rang 1..18)
+    // 2. Clubs die in dat seizoen in de KKD speelden maar nog >0 punten hadden (op punten aflopend)
+    // 3. Clubs zonder punten in dat seizoen (0 pnt, op hoogste historische score)
     const rijen = Object.values(clubs).sort((a, b) => {
         const da = a.perSeizoen[sorteerSeizoenIdx];
         const db = b.perSeizoen[sorteerSeizoenIdx];
 
-        if (da && db) {
-            return da.rang - db.rang;
-        }
-        if (da && !db) return -1;
-        if (!da && db) return 1;
+        const aEre = da && da.inEredivisie;
+        const bEre = db && db.inEredivisie;
+        if (aEre && bEre) return da.rang - db.rang;
+        if (aEre && !bEre) return -1;
+        if (!aEre && bEre) return 1;
 
-        // Beide clubs speelden niet in het gekozen jaar: sorteer op meest recente deelname, daarna op hoogste score
-        if (a.eersteIdx !== b.eersteIdx) {
-            return a.eersteIdx - b.eersteIdx;
-        }
-        return b.perSeizoen[b.eersteIdx].score - a.perSeizoen[a.eersteIdx].score;
+        const aScore = da ? da.score : 0;
+        const bScore = db ? db.score : 0;
+        if (aScore !== bScore) return bScore - aScore;
+
+        return b.hoogsteScore - a.hoogsteScore || a.naam.localeCompare(b.naam);
     });
 
     let html = '<thead><tr><th>Club</th>';
@@ -511,12 +545,16 @@ function renderOntwikkeling() {
     html += '</tr></thead><tbody>';
 
     rijen.forEach(club => {
-        html += `<tr><td><strong>${clubLink(club.naam)}</strong></td>`;
+        const geselecteerd = club.perSeizoen[sorteerSeizoenIdx];
+        const rijIsKKD = !geselecteerd || !geselecteerd.inEredivisie;
+        html += `<tr class="${rijIsKKD ? 'kkd-row-muted' : ''}"><td><strong>${clubLink(club.naam)}</strong></td>`;
         HISTORIE_DATA.forEach((s, sIdx) => {
             const d = club.perSeizoen[sIdx];
             const isActief = sIdx === sorteerSeizoenIdx;
-            if (d) {
+            if (d && d.inEredivisie) {
                 html += `<td class="${isActief ? 'sorted-col' : ''}" data-label="${s.seizoen}"><span><strong>${d.score}</strong> <small>(${d.rang}e)</small></span></td>`;
+            } else if (d && !d.inEredivisie) {
+                html += `<td class="kkd-cell ${isActief ? 'sorted-col' : ''}" data-label="${s.seizoen}" title="Speelde in ${s.seizoen} niet in de Eredivisie, maar behoudt ${d.score} punten uit de 10-jarencyclus"><span>${d.score} <small>(KKD)</small></span></td>`;
             } else {
                 html += `<td class="afwezig ${isActief ? 'sorted-col' : ''}" data-label="${s.seizoen}"><span>–</span></td>`;
             }
@@ -527,7 +565,6 @@ function renderOntwikkeling() {
     html += '</tbody>';
     table.innerHTML = html;
 
-    // Koppel klik-events op de seizoensknoppen in de tabelkop
     table.querySelectorAll('.sort-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             sorteerSeizoenIdx = parseInt(btn.dataset.sidx, 10);
