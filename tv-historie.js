@@ -23,12 +23,12 @@ const TV_HISTORIE = [
     },
     {
         seizoen: "2023/24", pot: 83.0, decimalen: 1, raming: true,
-        bron: "Berekening VI (Tom Knipping) via TwenteFans en Twente Insite (mei/juni 2023). Raming van vóór de play-offs: FC Emmen degradeerde en werd vervangen door Almere City.",
+        bron: "Berekening VI (Tom Knipping) via TwenteFans en Twente Insite (mei/juni 2023). Raming van vóór de play-offs; aangepast: FC Emmen (degradeerde) verwijderd, Almere City op plek 18 toegevoegd en de clubs eronder een plek opgeschoven (bedragen per plek ongewijzigd).",
         clubs: [
             ["Ajax", 10.5], ["PSV", 9.5], ["Feyenoord", 8.4], ["AZ", 7.4], ["FC Utrecht", 6.6], ["Vitesse", 5.8],
             ["sc Heerenveen", 4.9], ["FC Twente", 4.1], ["Heracles Almelo", 3.5], ["Sparta Rotterdam", 3.2], ["PEC Zwolle", 3.0],
-            ["NEC", 2.7], ["RKC Waalwijk", 2.6], ["Fortuna Sittard", 2.4], ["Go Ahead Eagles", 2.3], ["FC Emmen", 2.3],
-            ["Excelsior", 2.3], ["FC Volendam", 2.2]
+            ["NEC", 2.7], ["RKC Waalwijk", 2.6], ["Fortuna Sittard", 2.4], ["Go Ahead Eagles", 2.3], ["Excelsior", 2.3],
+            ["FC Volendam", 2.3], ["Almere City FC", 2.2]
         ]
     },
     {
