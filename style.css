@@ -352,3 +352,31 @@ td.sorted-col {
 tr:hover td.sorted-col {
     background-color: #edf3ff;
 }
+
+/* Grijze stijl voor niet-Eredivisieclubs (KKD) met behouden 10-jaarspunten */
+td.kkd-cell {
+    color: #8c939a;
+}
+
+td.kkd-cell small {
+    color: #a0a7ae;
+    font-style: italic;
+}
+
+tr.kkd-row-muted td:first-child .club-link {
+    color: #6c757d;
+}
+
+tr.kkd-row td {
+    color: #777;
+}
+
+.kkd-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: #6c757d;
+    background-color: #eef0f3;
+    border-radius: 4px;
+}
