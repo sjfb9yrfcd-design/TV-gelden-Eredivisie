@@ -380,3 +380,45 @@ tr.kkd-row td {
     background-color: #eef0f3;
     border-radius: 4px;
 }
+
+/* Simulatie: virtuele degradanten (rood) en promovendi (grijs) in de live ranglijst */
+tr.row-degradant,
+tr.row-degradant:hover {
+    background-color: #fff1f1;
+}
+
+tr.row-degradant td,
+tr.row-degradant td .club-link {
+    color: #c62828;
+}
+
+tr.row-degradant td small.status-label,
+tr.row-promovendus td small.status-label {
+    display: inline-block;
+    margin-left: 6px;
+    font-style: italic;
+    font-weight: normal;
+}
+
+tr.row-degradant td small.status-label {
+    color: #c62828;
+}
+
+tr.row-promovendus,
+tr.row-promovendus:hover {
+    background-color: #f3f4f6;
+}
+
+tr.row-promovendus td,
+tr.row-promovendus td .club-link,
+tr.row-promovendus td small {
+    color: #8c939a;
+}
+
+.legenda-rood {
+    color: #c62828;
+}
+
+.legenda-grijs {
+    color: #6c757d;
+}
