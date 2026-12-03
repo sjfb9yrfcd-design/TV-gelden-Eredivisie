@@ -4,11 +4,44 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eredivisie TV-Ranking</title>
+    <meta name="description" content="Eredivisie TV-ranking: punten, rangschikking en simulatie van het volgende seizoen, inclusief virtuele promotie en degradatie.">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f6f9">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1116">
+
+    <!-- Favicon -->
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <!-- Deelplaatje (WhatsApp, Facebook, X, iMessage, ...).
+         LET OP: vervang GEBRUIKERSNAAM door je GitHub-gebruikersnaam; crawlers hebben een volledige URL nodig. -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Eredivisie TV-Ranking">
+    <meta property="og:description" content="Punten, rangschikking en simulatie van de tv-gelden in de Eredivisie.">
+    <meta property="og:image" content="https://GEBRUIKERSNAAM.github.io/TV-gelden-Eredivisie/share.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Eredivisie TV-Ranking">
+    <meta name="twitter:description" content="Punten, rangschikking en simulatie van de tv-gelden in de Eredivisie.">
+    <meta name="twitter:image" content="https://GEBRUIKERSNAAM.github.io/TV-gelden-Eredivisie/share.png">
+
+    <!-- Opgeslagen thema toepassen voordat de pagina getekend wordt (voorkomt flits) -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
         <header>
+            <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Wissel tussen licht en donker thema" title="Wissel tussen licht en donker thema">🌙</button>
             <h1>Eredivisie TV-Ranking</h1>
             <p>Live overzicht op basis van de 10-jarencyclus (punten &amp; rangschikking)</p>
         </header>
@@ -16,6 +49,7 @@
         <nav class="tabs" role="tablist" aria-label="Weergave">
             <button type="button" class="tab active" role="tab" id="tab-btn-live" aria-selected="true" aria-controls="tab-live" data-tab="live">Live ranglijst</button>
             <button type="button" class="tab" role="tab" id="tab-btn-ontwikkeling" aria-selected="false" aria-controls="tab-ontwikkeling" data-tab="ontwikkeling">Ontwikkeling afgelopen jaren</button>
+            <button type="button" class="tab" role="tab" id="tab-btn-prutsen" aria-selected="false" aria-controls="tab-prutsen" data-tab="prutsen">Zelf prutsen</button>
         </nav>
 
         <main id="tab-live" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-live">
@@ -51,13 +85,40 @@
             </ul>
         </section>
 
+        <section id="tab-prutsen" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-prutsen" hidden>
+            <p class="tab-intro">Wat als de eindstand anders uitpakt? Schuif de clubs met de pijltjes naar een andere plek. De simulatie hieronder rekent direct mee, inclusief promotie en degradatie: nummer 17 en 18 degraderen, nummer 1 en 2 van de KKD promoveren.</p>
+            <div class="prutsen-blok">
+                <h2>Eredivisie-stand</h2>
+                <ol class="prutsen-lijst" id="prutsen-ere"></ol>
+                <h2>KKD-top</h2>
+                <ol class="prutsen-lijst" id="prutsen-kkd"></ol>
+                <button type="button" class="prutsen-reset" id="prutsen-reset" disabled>Terug naar de echte stand</button>
+            </div>
+            <div class="prutsen-blok">
+                <h2>Uitkomst van de simulatie</h2>
+                <div id="prutsen-tabel-wrapper">
+                    <table id="prutsen-table">
+                        <thead>
+                            <tr>
+                                <th>Club</th>
+                                <th>Start seizoen</th>
+                                <th>Simulatie</th>
+                                <th>Verschil</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <section id="tab-club" class="tab-panel" aria-live="polite" hidden>
             <a class="terug" id="club-terug" href="#live">&larr; Terug naar overzicht</a>
             <div id="club-inhoud"></div>
         </section>
 
         <footer>
-            <p><small style="color: #888;">Automatisch berekend op basis van de 10-jarencyclus op <span id="last-updated">Laden...</span> | Aantal bezoekers: <span id="visitor-count">...</span></small></p>
+            <p><small>Automatisch berekend op basis van de 10-jarencyclus op <span id="last-updated">Laden...</span> | Aantal bezoekers: <span id="visitor-count">...</span></small></p>
         </footer>
     </div>
 
