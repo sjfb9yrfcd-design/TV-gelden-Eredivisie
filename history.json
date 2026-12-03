@@ -1,5 +1,390 @@
 [
   {
+    "season": "2011-2012",
+    "standings": [
+      {
+        "name": "Ajax",
+        "position": 1
+      },
+      {
+        "name": "Feyenoord",
+        "position": 2
+      },
+      {
+        "name": "PSV",
+        "position": 3
+      },
+      {
+        "name": "AZ",
+        "position": 4
+      },
+      {
+        "name": "Heerenveen",
+        "position": 5
+      },
+      {
+        "name": "Twente",
+        "position": 6
+      },
+      {
+        "name": "Vitesse",
+        "position": 7
+      },
+      {
+        "name": "NEC",
+        "position": 8
+      },
+      {
+        "name": "RKC",
+        "position": 9
+      },
+      {
+        "name": "Roda",
+        "position": 10
+      },
+      {
+        "name": "Utrecht",
+        "position": 11
+      },
+      {
+        "name": "Heracles",
+        "position": 12
+      },
+      {
+        "name": "NAC",
+        "position": 13
+      },
+      {
+        "name": "Groningen",
+        "position": 14
+      },
+      {
+        "name": "ADO",
+        "position": 15
+      },
+      {
+        "name": "VVV",
+        "position": 16
+      },
+      {
+        "name": "De Graafschap",
+        "position": 17
+      },
+      {
+        "name": "Excelsior",
+        "position": 18
+      }
+    ]
+  },
+  {
+    "season": "2012-2013",
+    "standings": [
+      {
+        "name": "Ajax",
+        "position": 1
+      },
+      {
+        "name": "PSV",
+        "position": 2
+      },
+      {
+        "name": "Feyenoord",
+        "position": 3
+      },
+      {
+        "name": "Vitesse",
+        "position": 4
+      },
+      {
+        "name": "Utrecht",
+        "position": 5
+      },
+      {
+        "name": "Twente",
+        "position": 6
+      },
+      {
+        "name": "Groningen",
+        "position": 7
+      },
+      {
+        "name": "Heerenveen",
+        "position": 8
+      },
+      {
+        "name": "ADO",
+        "position": 9
+      },
+      {
+        "name": "AZ",
+        "position": 10
+      },
+      {
+        "name": "PEC Zwolle",
+        "position": 11
+      },
+      {
+        "name": "Heracles",
+        "position": 12
+      },
+      {
+        "name": "NAC",
+        "position": 13
+      },
+      {
+        "name": "RKC",
+        "position": 14
+      },
+      {
+        "name": "NEC",
+        "position": 15
+      },
+      {
+        "name": "Roda",
+        "position": 16
+      },
+      {
+        "name": "VVV",
+        "position": 17
+      },
+      {
+        "name": "Willem II",
+        "position": 18
+      }
+    ]
+  },
+  {
+    "season": "2013-2014",
+    "standings": [
+      {
+        "name": "Ajax",
+        "position": 1
+      },
+      {
+        "name": "Feyenoord",
+        "position": 2
+      },
+      {
+        "name": "Twente",
+        "position": 3
+      },
+      {
+        "name": "PSV",
+        "position": 4
+      },
+      {
+        "name": "Heerenveen",
+        "position": 5
+      },
+      {
+        "name": "Vitesse",
+        "position": 6
+      },
+      {
+        "name": "Groningen",
+        "position": 7
+      },
+      {
+        "name": "AZ",
+        "position": 8
+      },
+      {
+        "name": "ADO",
+        "position": 9
+      },
+      {
+        "name": "Utrecht",
+        "position": 10
+      },
+      {
+        "name": "PEC Zwolle",
+        "position": 11
+      },
+      {
+        "name": "Cambuur Leeuwarden",
+        "position": 12
+      },
+      {
+        "name": "Go Ahead",
+        "position": 13
+      },
+      {
+        "name": "Heracles",
+        "position": 14
+      },
+      {
+        "name": "NAC",
+        "position": 15
+      },
+      {
+        "name": "RKC",
+        "position": 16
+      },
+      {
+        "name": "NEC",
+        "position": 17
+      },
+      {
+        "name": "Roda",
+        "position": 18
+      }
+    ]
+  },
+  {
+    "season": "2014-2015",
+    "standings": [
+      {
+        "name": "PSV",
+        "position": 1
+      },
+      {
+        "name": "Ajax",
+        "position": 2
+      },
+      {
+        "name": "AZ",
+        "position": 3
+      },
+      {
+        "name": "Feyenoord",
+        "position": 4
+      },
+      {
+        "name": "Vitesse",
+        "position": 5
+      },
+      {
+        "name": "PEC Zwolle",
+        "position": 6
+      },
+      {
+        "name": "Heerenveen",
+        "position": 7
+      },
+      {
+        "name": "Groningen",
+        "position": 8
+      },
+      {
+        "name": "Willem II",
+        "position": 9
+      },
+      {
+        "name": "Twente",
+        "position": 10
+      },
+      {
+        "name": "Utrecht",
+        "position": 11
+      },
+      {
+        "name": "Cambuur Leeuwarden",
+        "position": 12
+      },
+      {
+        "name": "ADO",
+        "position": 13
+      },
+      {
+        "name": "Heracles",
+        "position": 14
+      },
+      {
+        "name": "Excelsior",
+        "position": 15
+      },
+      {
+        "name": "NAC",
+        "position": 16
+      },
+      {
+        "name": "Go Ahead",
+        "position": 17
+      },
+      {
+        "name": "FC Dordrecht",
+        "position": 18
+      }
+    ]
+  },
+  {
+    "season": "2015-2016",
+    "standings": [
+      {
+        "name": "PSV",
+        "position": 1
+      },
+      {
+        "name": "Ajax",
+        "position": 2
+      },
+      {
+        "name": "Feyenoord",
+        "position": 3
+      },
+      {
+        "name": "AZ",
+        "position": 4
+      },
+      {
+        "name": "Utrecht",
+        "position": 5
+      },
+      {
+        "name": "Heracles",
+        "position": 6
+      },
+      {
+        "name": "Groningen",
+        "position": 7
+      },
+      {
+        "name": "PEC Zwolle",
+        "position": 8
+      },
+      {
+        "name": "Vitesse",
+        "position": 9
+      },
+      {
+        "name": "NEC",
+        "position": 10
+      },
+      {
+        "name": "ADO",
+        "position": 11
+      },
+      {
+        "name": "Heerenveen",
+        "position": 12
+      },
+      {
+        "name": "Twente",
+        "position": 13
+      },
+      {
+        "name": "Roda",
+        "position": 14
+      },
+      {
+        "name": "Excelsior",
+        "position": 15
+      },
+      {
+        "name": "Willem II",
+        "position": 16
+      },
+      {
+        "name": "De Graafschap",
+        "position": 17
+      },
+      {
+        "name": "Cambuur Leeuwarden",
+        "position": 18
+      }
+    ]
+  },
+  {
     "season": "2016-2017",
     "standings": [
       {
@@ -40,7 +425,7 @@
       },
       {
         "name": "Heracles",
-        "position": 9
+        "position": 10
       },
       {
         "name": "ADO",
@@ -59,16 +444,16 @@
         "position": 14
       },
       {
-        "name": "Roda",
-        "position": 15
-      },
-      {
         "name": "Sparta",
         "position": 15
       },
       {
         "name": "NEC",
         "position": 16
+      },
+      {
+        "name": "Roda",
+        "position": 17
       },
       {
         "name": "Go Ahead",
@@ -101,7 +486,7 @@
       },
       {
         "name": "Vitesse",
-        "position": 7
+        "position": 6
       },
       {
         "name": "ADO",
@@ -116,11 +501,11 @@
         "position": 9
       },
       {
-        "name": "Excelsior",
-        "position": 11
+        "name": "Heracles",
+        "position": 10
       },
       {
-        "name": "Heracles",
+        "name": "Excelsior",
         "position": 11
       },
       {
@@ -128,15 +513,15 @@
         "position": 12
       },
       {
-        "name": "VVV",
-        "position": 13
-      },
-      {
         "name": "Willem II",
         "position": 13
       },
       {
         "name": "NAC",
+        "position": 14
+      },
+      {
+        "name": "VVV",
         "position": 15
       },
       {
@@ -201,7 +586,7 @@
         "position": 11
       },
       {
-        "name": "De Graafschap",
+        "name": "VVV",
         "position": 12
       },
       {
@@ -219,6 +604,10 @@
       {
         "name": "Excelsior",
         "position": 16
+      },
+      {
+        "name": "De Graafschap",
+        "position": 17
       },
       {
         "name": "NAC",
@@ -258,11 +647,11 @@
         "position": 7
       },
       {
-        "name": "Groningen",
-        "position": 9
+        "name": "Heracles",
+        "position": 8
       },
       {
-        "name": "Heracles",
+        "name": "Groningen",
         "position": 9
       },
       {
@@ -294,12 +683,12 @@
         "position": 16
       },
       {
-        "name": "RKC",
-        "position": 16
-      },
-      {
         "name": "ADO",
         "position": 17
+      },
+      {
+        "name": "RKC",
+        "position": 18
       }
     ]
   },
@@ -355,10 +744,6 @@
         "position": 12
       },
       {
-        "name": "VVV",
-        "position": 13
-      },
-      {
         "name": "PEC Zwolle",
         "position": 13
       },
@@ -371,11 +756,15 @@
         "position": 15
       },
       {
-        "name": "ADO",
-        "position": 18
+        "name": "FC Emmen",
+        "position": 16
       },
       {
-        "name": "Emmen",
+        "name": "VVV",
+        "position": 17
+      },
+      {
+        "name": "ADO",
         "position": 18
       }
     ]
@@ -497,6 +886,10 @@
         "position": 9
       },
       {
+        "name": "Vitesse",
+        "position": 10
+      },
+      {
         "name": "Go Ahead",
         "position": 11
       },
@@ -509,10 +902,6 @@
         "position": 13
       },
       {
-        "name": "Vitesse",
-        "position": 13
-      },
-      {
         "name": "Volendam",
         "position": 14
       },
@@ -521,7 +910,7 @@
         "position": 15
       },
       {
-        "name": "Emmen",
+        "name": "FC Emmen",
         "position": 16
       },
       {
@@ -602,7 +991,7 @@
         "position": 16
       },
       {
-        "name": "Emmen",
+        "name": "Volendam",
         "position": 17
       },
       {
@@ -742,10 +1131,6 @@
       {
         "name": "Excelsior",
         "position": 13
-      },
-      {
-        "name": "Almere City",
-        "position": 14
       },
       {
         "name": "Telstar",
