@@ -10,20 +10,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     initTabs();
 
     try {
-        const [historyResponse, currentResponse] = await Promise.all([
+        const [historyResponse, currentResponse, kkdResponse] = await Promise.all([
             fetch('history.json'),
-            fetch('current.json')
+            fetch('current.json'),
+            fetch('kkd.json').catch(() => null) // optioneel: zonder dit bestand geen promotie/degradatie
         ]);
 
         const historyData = await historyResponse.json();
         const currentData = await currentResponse.json();
+
+        let kkdData = [];
+        try {
+            if (kkdResponse && kkdResponse.ok) kkdData = await kkdResponse.json();
+        } catch (e) {
+            console.warn("kkd.json kon niet worden gelezen, simulatie draait zonder promotie/degradatie:", e);
+        }
 
         const lastModifiedHeader = currentResponse.headers.get('last-modified');
         displayLastUpdated(lastModifiedHeader);
 
         fetchVisitorCount();
 
-        calculateAndRender(historyData, currentData);
+        calculateAndRender(historyData, currentData, kkdData);
     } catch (error) {
         console.error("Fout bij het laden van de databestanden:", error);
     }
@@ -222,36 +230,87 @@ function buildHistorieOverzicht(history, currentSeasonStandings) {
     return reeks.reverse();
 }
 
-function calculateAndRender(history, currentSeasonStandings) {
+// Bepaalt de virtuele degradanten (nr. 17 en 18 Eredivisie) en promovendi (nr. 1 en 2 KKD).
+// Geeft null terug als de gegevens niet compleet zijn; de simulatie draait dan zoals voorheen.
+function bepaalPromotieDegradatie(currentSeasonStandings, kkdStandings) {
+    if (!Array.isArray(kkdStandings) || currentSeasonStandings.length < 18) return null;
+
+    const degradanten = [...currentSeasonStandings]
+        .sort((a, b) => a.position - b.position)
+        .filter(c => c.position === 17 || c.position === 18)
+        .map(c => normalizeClubName(c.name));
+
+    const actief = new Set(currentSeasonStandings.map(c => normalizeClubName(c.name)));
+    const promovendi = [...kkdStandings]
+        .sort((a, b) => a.position - b.position)
+        // Jong-teams (Jong Ajax, Jong PSV, ...) kunnen niet promoveren en mogen niet op de ranglijst
+        // van hun moederclub terechtkomen
+        .filter(c => !/^jong\b/i.test((c.name || '').trim()))
+        .map(c => normalizeClubName(c.name))
+        .filter(naam => !actief.has(naam))
+        .slice(0, 2);
+
+    if (degradanten.length !== 2 || promovendi.length !== 2) return null;
+    return { degradanten, promovendi };
+}
+
+function calculateAndRender(history, currentSeasonStandings, kkdStandings) {
     let activeClubs = currentSeasonStandings.map(c => normalizeClubName(c.name));
 
     const latest10 = history.slice(-10);
-    let startRanking = calculateTVRanking(latest10, activeClubs);
-
-    let simulatedHistory = [
-        ...latest10.slice(1), 
+    const simulatedHistory = [
+        ...latest10.slice(1),
         { season: "current", standings: currentSeasonStandings }
     ];
-    let currentTVRanking = calculateTVRanking(simulatedHistory, activeClubs);
 
-    let tableData = activeClubs.map(club => {
-        let startData = startRanking[club] || { position: 99, score: 0 };
-        let currentData = currentTVRanking[club] || { position: 99, score: 0 };
-        let posDiff = startData.position - currentData.position;
-        let scoreDiff = currentData.score - startData.score;
+    // Promotie/degradatie voor de simulatie (null = niet beschikbaar)
+    const pd = bepaalPromotieDegradatie(currentSeasonStandings, kkdStandings);
+    const degradantenSet = new Set(pd ? pd.degradanten : []);
+    const promovendiSet = new Set(pd ? pd.promovendi : []);
+
+    // De 18 clubs van het volgende seizoen: huidige clubs min degradanten plus promovendi
+    const virtueleClubs = pd
+        ? activeClubs.filter(c => !degradantenSet.has(c)).concat(pd.promovendi)
+        : activeClubs;
+
+    const startRanking = calculateTVRanking(latest10, activeClubs);
+    const startAlle = calculateAllWindowScores(latest10);
+    const simRanking = calculateTVRanking(simulatedHistory, virtueleClubs);
+    const simAlle = calculateAllWindowScores(simulatedHistory);
+
+    // Alle clubs die in de tabel komen: de 18 van nu plus de promovendi
+    const tabelClubs = pd ? activeClubs.concat(pd.promovendi) : activeClubs;
+
+    let tableData = tabelClubs.map(club => {
+        const status = degradantenSet.has(club) ? 'degradant'
+            : promovendiSet.has(club) ? 'promovendus'
+            : 'regulier';
+
+        const startData = startRanking[club]
+            ? startRanking[club]
+            : { position: null, score: startAlle[club] || 0 }; // promovendus: nog niet in de Eredivisie
+        const simData = simRanking[club]
+            ? simRanking[club]
+            : { position: null, score: simAlle[club] || 0 }; // degradant: geen plek in de simulatie
+
+        const posDiff = (startData.position !== null && simData.position !== null)
+            ? startData.position - simData.position
+            : null;
 
         return {
             club: club,
+            status: status,
             startPos: startData.position,
             startScore: startData.score,
-            currentPos: currentData.position,
-            currentScore: currentData.score,
+            currentPos: simData.position,
+            currentScore: simData.score,
             posDiff: posDiff,
-            scoreDiff: scoreDiff
+            scoreDiff: simData.score - startData.score
         };
     });
 
-    tableData.sort((a, b) => a.currentPos - b.currentPos);
+    // Op simulatiepunten (degradanten en promovendi schuiven er zo tussen), zelfde tiebreak als de ranking
+    tableData.sort((a, b) => b.currentScore - a.currentScore || a.club.localeCompare(b.club));
 
     tableData.forEach(row => {
         LIVE_CLUBS[row.club] = row;
@@ -266,7 +325,9 @@ function calculateAndRender(history, currentSeasonStandings) {
 
     tableData.forEach(row => {
         let posDiffHtml = "";
-        if (row.posDiff > 0) {
+        if (row.posDiff === null) {
+            posDiffHtml = "";
+        } else if (row.posDiff > 0) {
             posDiffHtml = `<span class="pos-up">▲ +${row.posDiff}</span>`;
         } else if (row.posDiff < 0) {
             posDiffHtml = `<span class="pos-down">▼ ${row.posDiff}</span>`;
@@ -283,15 +344,38 @@ function calculateAndRender(history, currentSeasonStandings) {
             scoreDiffHtml = `<small class="pos-same">(0 pnt)</small>`;
         }
 
+        const startHtml = row.startPos === null
+            ? `<strong>KKD</strong> <small>(${row.startScore} pnt)</small>`
+            : `<strong>${row.startPos}e</strong> <small>(${row.startScore} pnt)</small>`;
+
+        const simHtml = row.currentPos === null
+            ? `<small>${row.currentScore} pnt</small>`
+            : `<strong>${row.currentPos}e</strong> <small>(${row.currentScore} pnt)</small>`;
+
+        let label = "";
+        let rijKlasse = "";
+        if (row.status === 'degradant') {
+            label = ` <small class="status-label">(virtueel degradant)</small>`;
+            rijKlasse = "row-degradant";
+        } else if (row.status === 'promovendus') {
+            label = ` <small class="status-label">(virtueel promovendus)</small>`;
+            rijKlasse = "row-promovendus";
+        }
+
         let tr = document.createElement("tr");
+        tr.className = rijKlasse;
         tr.innerHTML = `
-            <td><strong>${clubLink(row.club)}</strong></td>
-            <td data-label="Start seizoen"><span><strong>${row.startPos}e</strong> <small>(${row.startScore} pnt)</small></span></td>
-            <td data-label="Simulatie"><span><strong>${row.currentPos}e</strong> <small>(${row.currentScore} pnt)</small></span></td>
+            <td><strong>${clubLink(row.club)}</strong>${label}</td>
+            <td data-label="Start seizoen"><span>${startHtml}</span></td>
+            <td data-label="Simulatie"><span>${simHtml}</span></td>
             <td data-label="Verschil"><span>${posDiffHtml} ${scoreDiffHtml}</span></td>
         `;
         tbody.appendChild(tr);
     });
+
+    // Uitleg onder de tabel alleen tonen als promotie/degradatie is meegenomen
+    const noten = document.getElementById('live-noten');
+    if (noten) noten.hidden = !pd;
 
     renderOntwikkeling();
     router();
@@ -373,7 +457,7 @@ function clubReeks(naam) {
         reeks.push({
             seizoen: simLabel,
             type: 'simulatie',
-            inEredivisie: true,
+            inEredivisie: live.status !== 'degradant',
             rang: live.currentPos,
             score: live.currentScore
         });
