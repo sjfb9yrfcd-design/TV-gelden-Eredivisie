@@ -6,7 +6,13 @@ let sorteerSeizoenIdx = 0; // Standaard gesorteerd op begin van het huidige seiz
 let liveGeladen = false;
 let laatsteTab = 'live';
 
+// Ruwe gegevens, bewaard voor het tabblad "Zelf prutsen"
+let HISTORY_RAW = [];
+let CURRENT_RAW = [];
+let KKD_RAW = [];
+
 document.addEventListener("DOMContentLoaded", async () => {
+    initThema();
     initTabs();
 
     try {
@@ -254,8 +260,10 @@ function bepaalPromotieDegradatie(currentSeasonStandings, kkdStandings) {
     return { degradanten, promovendi };
 }
 
-function calculateAndRender(history, currentSeasonStandings, kkdStandings) {
-    let activeClubs = currentSeasonStandings.map(c => normalizeClubName(c.name));
+// Rekent de simulatie door voor een gegeven (eventueel aangepaste) Eredivisie-stand en KKD-stand.
+// Geeft de tabelrijen (op simulatiepunten gesorteerd) en de promotie/degradatie-uitkomst terug.
+function berekenSimulatie(history, currentSeasonStandings, kkdStandings) {
+    const activeClubs = currentSeasonStandings.map(c => normalizeClubName(c.name));
 
     const latest10 = history.slice(-10);
     const simulatedHistory = [
@@ -281,7 +289,7 @@ function calculateAndRender(history, currentSeasonStandings, kkdStandings) {
     // Alle clubs die in de tabel komen: de 18 van nu plus de promovendi
     const tabelClubs = pd ? activeClubs.concat(pd.promovendi) : activeClubs;
 
-    let tableData = tabelClubs.map(club => {
+    const tableData = tabelClubs.map(club => {
         const status = degradantenSet.has(club) ? 'degradant'
             : promovendiSet.has(club) ? 'promovendus'
             : 'regulier';
@@ -312,15 +320,17 @@ function calculateAndRender(history, currentSeasonStandings, kkdStandings) {
     // Op simulatiepunten (degradanten en promovendi schuiven er zo tussen), zelfde tiebreak als de ranking
     tableData.sort((a, b) => b.currentScore - a.currentScore || a.club.localeCompare(b.club));
 
-    tableData.forEach(row => {
-        LIVE_CLUBS[row.club] = row;
-    });
+    return { tableData, pd };
+}
 
-    HISTORIE_DATA = buildHistorieOverzicht(history, currentSeasonStandings);
-    sorteerSeizoenIdx = 0;
-    liveGeladen = true;
+// Clubnaam als link, maar alleen als er een clubpagina voor bestaat
+function clubNaamHtml(naam, bekend) {
+    return bekend.has(naam) ? clubLink(naam) : naam;
+}
 
-    const tbody = document.querySelector("#tv-ranking-table tbody");
+// Tekent de rijen van een simulatietabel (live tabblad en "Zelf prutsen")
+function renderSimRijen(tbody, tableData) {
+    const bekend = new Set(alleClubNamen());
     tbody.innerHTML = "";
 
     tableData.forEach(row => {
@@ -362,23 +372,200 @@ function calculateAndRender(history, currentSeasonStandings, kkdStandings) {
             rijKlasse = "row-promovendus";
         }
 
-        let tr = document.createElement("tr");
+        const tr = document.createElement("tr");
         tr.className = rijKlasse;
         tr.innerHTML = `
-            <td><strong>${clubLink(row.club)}</strong>${label}</td>
+            <td><strong>${clubNaamHtml(row.club, bekend)}</strong>${label}</td>
             <td data-label="Start seizoen"><span>${startHtml}</span></td>
             <td data-label="Simulatie"><span>${simHtml}</span></td>
             <td data-label="Verschil"><span>${posDiffHtml} ${scoreDiffHtml}</span></td>
         `;
         tbody.appendChild(tr);
     });
+}
+
+function calculateAndRender(history, currentSeasonStandings, kkdStandings) {
+    HISTORY_RAW = history;
+    CURRENT_RAW = currentSeasonStandings;
+    KKD_RAW = kkdStandings;
+
+    const { tableData, pd } = berekenSimulatie(history, currentSeasonStandings, kkdStandings);
+
+    tableData.forEach(row => {
+        LIVE_CLUBS[row.club] = row;
+    });
+
+    HISTORIE_DATA = buildHistorieOverzicht(history, currentSeasonStandings);
+    sorteerSeizoenIdx = 0;
+    liveGeladen = true;
+
+    renderSimRijen(document.querySelector("#tv-ranking-table tbody"), tableData);
 
     // Uitleg onder de tabel alleen tonen als promotie/degradatie is meegenomen
     const noten = document.getElementById('live-noten');
     if (noten) noten.hidden = !pd;
 
+    initPrutsen();
     renderOntwikkeling();
     router();
+}
+
+// ---------- Tabblad "Zelf prutsen" (wat-als) ----------
+let PRUTS_ERE = [];       // clubnamen in de door de gebruiker gekozen volgorde
+let PRUTS_ERE_ORIG = [];  // de echte volgorde, om wijzigingen te herkennen
+let PRUTS_KKD = [];
+let PRUTS_KKD_ORIG = [];
+let prutsGebonden = false;
+
+function initPrutsen() {
+    PRUTS_ERE_ORIG = [...CURRENT_RAW]
+        .sort((a, b) => a.position - b.position)
+        .map(c => normalizeClubName(c.name));
+    PRUTS_ERE = PRUTS_ERE_ORIG.slice();
+
+    // KKD-top: zelfde filtering als bij de echte simulatie (geen Jong-teams), de eerste vier
+    const actief = new Set(PRUTS_ERE_ORIG);
+    PRUTS_KKD_ORIG = (Array.isArray(KKD_RAW) ? [...KKD_RAW] : [])
+        .sort((a, b) => a.position - b.position)
+        .filter(c => !/^jong\b/i.test((c.name || '').trim()))
+        .map(c => normalizeClubName(c.name))
+        .filter(naam => !actief.has(naam))
+        .slice(0, 4);
+    PRUTS_KKD = PRUTS_KKD_ORIG.slice();
+
+    if (!prutsGebonden) {
+        prutsGebonden = true;
+        const paneel = document.getElementById('tab-prutsen');
+        if (paneel) {
+            paneel.addEventListener('click', e => {
+                const knop = e.target.closest('.prutsen-knop');
+                if (knop && !knop.disabled) {
+                    const van = parseInt(knop.dataset.idx, 10);
+                    const richting = parseInt(knop.dataset.dir, 10);
+                    verplaatsPruts(knop.dataset.lijst, van, van + richting, knop.dataset.dir);
+                }
+            });
+            paneel.addEventListener('change', e => {
+                const sel = e.target.closest('.prutsen-select');
+                if (sel) {
+                    verplaatsPruts(sel.dataset.lijst, parseInt(sel.dataset.idx, 10), parseInt(sel.value, 10), null);
+                }
+            });
+        }
+        const reset = document.getElementById('prutsen-reset');
+        if (reset) {
+            reset.addEventListener('click', () => {
+                PRUTS_ERE = PRUTS_ERE_ORIG.slice();
+                PRUTS_KKD = PRUTS_KKD_ORIG.slice();
+                renderPrutsen();
+            });
+        }
+    }
+
+    renderPrutsen();
+}
+
+function verplaatsPruts(lijst, van, naar, richting) {
+    const arr = lijst === 'ere' ? PRUTS_ERE : PRUTS_KKD;
+    if (naar < 0 || naar >= arr.length || naar === van) return;
+    const [club] = arr.splice(van, 1);
+    arr.splice(naar, 0, club);
+    renderPrutsen();
+
+    // Toetsenbordgebruikers: focus blijft op dezelfde pijl bij de verplaatste club
+    if (richting !== null) {
+        const knop = document.querySelector(`#tab-prutsen .prutsen-knop[data-lijst="${lijst}"][data-idx="${naar}"][data-dir="${richting}"]`);
+        if (knop && !knop.disabled) knop.focus({ preventScroll: true });
+    }
+}
+
+function renderPrutsLijst(el, namen, orig, type) {
+    if (!el) return;
+    el.innerHTML = namen.map((naam, i) => {
+        const gewijzigd = naam !== orig[i];
+        const isGrens = (type === 'ere' && i === 15) || (type === 'kkd' && i === 1);
+        let label = '';
+        if (type === 'ere' && i >= 16) label = '<span class="prutsen-label deg">(degradant)</span>';
+        if (type === 'kkd' && i < 2) label = '<span class="prutsen-label prom">(promovendus)</span>';
+
+        const opties = namen.map((_, p) =>
+            `<option value="${p}"${p === i ? ' selected' : ''}>${p + 1}e</option>`).join('');
+
+        return `<li class="prutsen-rij${gewijzigd ? ' is-gewijzigd' : ''}${isGrens ? ' is-grens' : ''}">
+            <span class="prutsen-nr">${i + 1}.</span>
+            <span class="prutsen-naam">${naam}${label}</span>
+            <select class="prutsen-select" data-lijst="${type}" data-idx="${i}" aria-label="Plek van ${naam}">${opties}</select>
+            <span class="prutsen-knoppen">
+                <button type="button" class="prutsen-knop" data-lijst="${type}" data-idx="${i}" data-dir="-1" aria-label="${naam} een plek hoger"${i === 0 ? ' disabled' : ''}>▲</button>
+                <button type="button" class="prutsen-knop" data-lijst="${type}" data-idx="${i}" data-dir="1" aria-label="${naam} een plek lager"${i === namen.length - 1 ? ' disabled' : ''}>▼</button>
+            </span>
+        </li>`;
+    }).join('');
+}
+
+function renderPrutsen() {
+    const tbody = document.querySelector('#prutsen-table tbody');
+    if (!tbody || CURRENT_RAW.length === 0) return;
+
+    const ereStand = PRUTS_ERE.map((name, i) => ({ name, position: i + 1 }));
+    const kkdStand = PRUTS_KKD.map((name, i) => ({ name, position: i + 1 }));
+    const { tableData } = berekenSimulatie(HISTORY_RAW, ereStand, kkdStand);
+
+    renderPrutsLijst(document.getElementById('prutsen-ere'), PRUTS_ERE, PRUTS_ERE_ORIG, 'ere');
+
+    // Zonder KKD-gegevens kan er niet gepromoveerd worden: dan verbergen we dat blok
+    const kkdLijst = document.getElementById('prutsen-kkd');
+    const kkdBeschikbaar = PRUTS_KKD.length >= 2;
+    if (kkdLijst) {
+        kkdLijst.hidden = !kkdBeschikbaar;
+        if (kkdLijst.previousElementSibling) kkdLijst.previousElementSibling.hidden = !kkdBeschikbaar;
+        renderPrutsLijst(kkdLijst, PRUTS_KKD, PRUTS_KKD_ORIG, 'kkd');
+    }
+
+    renderSimRijen(tbody, tableData);
+
+    const reset = document.getElementById('prutsen-reset');
+    if (reset) {
+        const aangepast = PRUTS_ERE.some((n, i) => n !== PRUTS_ERE_ORIG[i])
+            || PRUTS_KKD.some((n, i) => n !== PRUTS_KKD_ORIG[i]);
+        reset.disabled = !aangepast;
+    }
+}
+
+// ---------- Thema (licht/donker) ----------
+function huidigThema() {
+    const gekozen = document.documentElement.getAttribute('data-theme');
+    if (gekozen === 'dark' || gekozen === 'light') return gekozen;
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+}
+
+function updateThemaKnop() {
+    const donker = huidigThema() === 'dark';
+    const knop = document.getElementById('theme-toggle');
+    if (knop) knop.textContent = donker ? '☀️' : '🌙';
+    // Kleur van de adresbalk op mobiel meenemen
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+        m.setAttribute('content', donker ? '#0e1116' : '#f4f6f9');
+    });
+}
+
+function initThema() {
+    updateThemaKnop();
+    const knop = document.getElementById('theme-toggle');
+    if (knop) {
+        knop.addEventListener('click', () => {
+            const nieuw = huidigThema() === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', nieuw);
+            try { localStorage.setItem('theme', nieuw); } catch (e) { /* opslag niet beschikbaar */ }
+            updateThemaKnop();
+        });
+    }
+    // Volgt de systeeminstelling zolang er geen eigen keuze is gemaakt
+    if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const bijWissel = () => updateThemaKnop();
+        if (mq.addEventListener) mq.addEventListener('change', bijWissel);
+    }
 }
 
 // ---------- Hulpfuncties voor clubnamen en links ----------
@@ -417,6 +604,8 @@ function router() {
     let slug = null;
     if (hash === 'ontwikkeling') {
         doel = 'ontwikkeling';
+    } else if (hash === 'prutsen') {
+        doel = 'prutsen';
     } else if (hash.indexOf('club-') === 0) {
         doel = 'club';
         slug = hash.slice(5);
@@ -428,7 +617,7 @@ function router() {
         tab.classList.toggle('active', actief);
         tab.setAttribute('aria-selected', actief ? 'true' : 'false');
     });
-    ['live', 'ontwikkeling', 'club'].forEach(naam => {
+    ['live', 'ontwikkeling', 'prutsen', 'club'].forEach(naam => {
         const paneel = document.getElementById('tab-' + naam);
         if (paneel) paneel.hidden = naam !== doel;
     });
@@ -481,36 +670,36 @@ function tekenGrafiek(reeks, naam) {
 
     for (let v = 0; v <= ymax; v += stap) {
         const yy = y(v).toFixed(1);
-        svg += `<line x1="${L}" y1="${yy}" x2="${W - R}" y2="${yy}" stroke="#e1e4e8" stroke-width="1"/>`;
-        svg += `<text x="${L - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="#666">${v}</text>`;
+        svg += `<line x1="${L}" y1="${yy}" x2="${W - R}" y2="${yy}" style="stroke:var(--border)" stroke-width="1"/>`;
+        svg += `<text x="${L - 8}" y="${(+yy + 4).toFixed(1)}" text-anchor="end" font-size="12" style="fill:var(--muted)">${v}</text>`;
     }
-    svg += `<text x="${L}" y="14" font-size="12" fill="#666">punten (10-jarencyclus)</text>`;
+    svg += `<text x="${L}" y="14" font-size="12" style="fill:var(--muted)">punten (10-jarencyclus)</text>`;
 
     for (let i = 1; i < n; i++) {
         const a = reeks[i - 1], b = reeks[i];
         if (a.score === null || b.score === null) continue;
         const gestippeld = b.type === 'simulatie' || !b.inEredivisie;
-        const kleur = (!a.inEredivisie || !b.inEredivisie) ? '#9aa0a6' : '#0b5ed7';
-        svg += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(a.score).toFixed(1)}" x2="${x(i).toFixed(1)}" y2="${y(b.score).toFixed(1)}" stroke="${kleur}" stroke-width="2.5"${gestippeld ? ' stroke-dasharray="6 5"' : ''}/>`;
+        const kleur = (!a.inEredivisie || !b.inEredivisie) ? 'var(--chart-kkd)' : 'var(--accent)';
+        svg += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(a.score).toFixed(1)}" x2="${x(i).toFixed(1)}" y2="${y(b.score).toFixed(1)}" style="stroke:${kleur}" stroke-width="2.5"${gestippeld ? ' stroke-dasharray="6 5"' : ''}/>`;
     }
 
     reeks.forEach((p, i) => {
         const xx = x(i).toFixed(1);
-        svg += `<text x="${xx}" y="${H - B + 20}" text-anchor="middle" font-size="12" fill="#333">${p.seizoen}</text>`;
+        svg += `<text x="${xx}" y="${H - B + 20}" text-anchor="middle" font-size="12" style="fill:var(--text)">${p.seizoen}</text>`;
         if (p.type === 'simulatie') {
-            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" fill="#888">simulatie</text>`;
+            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" style="fill:var(--chart-sub)">simulatie</text>`;
         } else if (p.type === 'huidig') {
-            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" fill="#888">start</text>`;
+            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" style="fill:var(--chart-sub)">start</text>`;
         } else if (!p.inEredivisie && p.score > 0) {
-            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" fill="#999">KKD</text>`;
+            svg += `<text x="${xx}" y="${H - B + 35}" text-anchor="middle" font-size="11" style="fill:var(--muted-2)">KKD</text>`;
         }
         if (p.score === null) return;
         const yy = y(p.score).toFixed(1);
-        const kleur = p.inEredivisie ? '#0b5ed7' : '#9aa0a6';
+        const kleur = p.inEredivisie ? 'var(--accent)' : 'var(--chart-kkd)';
         const hol = p.type === 'simulatie' || !p.inEredivisie;
         const label = p.inEredivisie ? `${p.score} (${p.rang}e)` : `${p.score} (KKD)`;
-        svg += `<circle cx="${xx}" cy="${yy}" r="5" fill="${hol ? '#fff' : kleur}" stroke="${kleur}" stroke-width="2"/>`;
-        svg += `<text x="${xx}" y="${(+yy - 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold" fill="${p.inEredivisie ? '#1a1a1a' : '#777'}">${label}</text>`;
+        svg += `<circle cx="${xx}" cy="${yy}" r="5" style="fill:${hol ? 'var(--surface)' : kleur};stroke:${kleur}" stroke-width="2"/>`;
+        svg += `<text x="${xx}" y="${(+yy - 11).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="bold" style="fill:${p.inEredivisie ? 'var(--text-strong)' : 'var(--muted-2)'}">${label}</text>`;
     });
 
     svg += '</svg>';
