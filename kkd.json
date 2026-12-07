@@ -8,11 +8,11 @@
     "position": 2
   },
   {
-    "name": "Almere City",
+    "name": "VVV-Venlo",
     "position": 3
   },
   {
-    "name": "VVV-Venlo",
+    "name": "Almere City",
     "position": 4
   },
   {
@@ -24,35 +24,35 @@
     "position": 6
   },
   {
-    "name": "FC Emmen",
+    "name": "FC Volendam",
     "position": 7
   },
   {
-    "name": "Graafschap",
+    "name": "FC Emmen",
     "position": 8
   },
   {
-    "name": "Jong Ajax",
+    "name": "Graafschap",
     "position": 9
   },
   {
-    "name": "FC Volendam",
+    "name": "Jong Ajax",
     "position": 10
   },
   {
-    "name": "FC Den Bosch",
+    "name": "RKC Waalwijk",
     "position": 11
   },
   {
-    "name": "RKC Waalwijk",
+    "name": "TOP Oss",
     "position": 12
   },
   {
-    "name": "Jong AZ",
+    "name": "FC Den Bosch",
     "position": 13
   },
   {
-    "name": "TOP Oss",
+    "name": "Jong AZ",
     "position": 14
   },
   {
@@ -60,23 +60,23 @@
     "position": 15
   },
   {
-    "name": "Vitesse",
+    "name": "FC Eindhoven",
     "position": 16
   },
   {
-    "name": "FC Eindhoven",
+    "name": "Helmond Sp.",
     "position": 17
   },
   {
-    "name": "Helmond Sp.",
+    "name": "Vitesse",
     "position": 18
   },
   {
-    "name": "Jong Utrecht",
+    "name": "FC Dordrecht",
     "position": 19
   },
   {
-    "name": "FC Dordrecht",
+    "name": "Jong Utrecht",
     "position": 20
   }
 ]
